@@ -47,10 +47,9 @@ function slugify(s) {
     .replace(/-+/g, '-').replace(/^-|-$/g, '');
 }
 function todayStamp() {
-  const m = ['january','february','march','april','may','june','july',
-             'august','september','october','november','december'];
   const d = new Date();
-  return `${m[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`;
+  const two = n => String(n).padStart(2, '0');
+  return `${two(d.getMonth() + 1)}.${two(d.getDate())}.${two(d.getFullYear() % 100)}`;
 }
 
 /* ---------- QUOTE ---------- */
