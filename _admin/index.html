@@ -85,7 +85,7 @@
         </div>
         <div>
           <label>date</label>
-          <input type="text" id="p-date" placeholder="may 14, 2026">
+          <input type="text" id="p-date" placeholder="05.14.26">
         </div>
       </div>
       <label>subtitle <span class="hint">(optional)</span></label>
@@ -160,8 +160,8 @@
     reader.readAsDataURL(f);
   };
   // prefill today's date in the site's format
-  (function(){ const m=['january','february','march','april','may','june','july','august','september','october','november','december'];
-    const d=new Date(); $('#p-date').value = m[d.getMonth()]+' '+d.getDate()+', '+d.getFullYear(); })();
+  (function(){ const two=n=>String(n).padStart(2,'0');
+    const d=new Date(); $('#p-date').value = two(d.getMonth()+1)+'.'+two(d.getDate())+'.'+two(d.getFullYear()%100); })();
 </script>
 </body>
 </html>
