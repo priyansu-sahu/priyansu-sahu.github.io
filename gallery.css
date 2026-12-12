@@ -14,13 +14,20 @@
   color: var(--color-text);
 }
 
-.gallery-subtitle {
+/* The subtitle opens the page and .gallery-end closes it under the last row,
+   so the two share one voice. */
+.gallery-subtitle,
+.gallery-end {
   font-family: var(--font-display);
   font-style: italic;
   font-weight: 300;
   font-size: var(--text-base);
   color: var(--color-text-muted);
   letter-spacing: 0.01em;
+}
+
+.gallery-end {
+  margin-bottom: var(--space-8);
 }
 
 .gallery-full {
