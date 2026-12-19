@@ -447,6 +447,49 @@
   const items = Array.from(document.querySelectorAll('.gallery-full .gallery-item'));
   const announce = document.getElementById('gallery-announce');
 
+  // On phones the places sit on one row that scrolls sideways (gallery.css).
+  // Fade whichever edge still has places beyond it, and keep the selected
+  // place in view. Where the places wrap instead, there is nothing to scroll
+  // and all of this does nothing.
+  let gutter = 0, lastWidth = 0, touched = false, fadeRaf = 0;
+
+  function fades() {
+    const max = bar.scrollWidth - bar.clientWidth;
+    // clamped: iOS reports positions past either end while the row bounces
+    const x = Math.max(0, Math.min(bar.scrollLeft, max));
+    bar.style.setProperty('--fade-start', Math.min(x, gutter).toFixed(1) + 'px');
+    bar.style.setProperty('--fade-end', Math.max(0, Math.min(max - x, gutter * 2)).toFixed(1) + 'px');
+  }
+
+  function measure() {
+    gutter = parseFloat(getComputedStyle(bar).paddingLeft) || 0;
+    lastWidth = bar.clientWidth;
+    fades();
+  }
+
+  function reveal(chip, smooth) {
+    const max = bar.scrollWidth - bar.clientWidth;
+    if (!chip || max <= 0) return;
+    const inset = gutter * 2; // clear of the fade, with a glimpse of the next place
+    const b = bar.getBoundingClientRect();
+    const c = chip.getBoundingClientRect();
+    let dx = 0;
+    if (c.left < b.left + inset) dx = c.left - (b.left + inset);
+    else if (c.right > b.right - inset) dx = c.right - (b.right - inset);
+    const to = Math.max(0, Math.min(bar.scrollLeft + dx, max));
+    if (Math.abs(to - bar.scrollLeft) < 1) return;
+    const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    bar.scrollTo({ left: to, behavior: smooth && !calm ? 'smooth' : 'auto' });
+  }
+
+  bar.addEventListener('scroll', function () {
+    cancelAnimationFrame(fadeRaf);
+    fadeRaf = requestAnimationFrame(fades);
+  }, { passive: true });
+  ['pointerdown', 'wheel'].forEach(function (type) {
+    bar.addEventListener(type, function () { touched = true; }, { passive: true });
+  });
+
   function apply(loc, push) {
     let shown = 0;
     items.forEach(function (it) {
@@ -459,6 +502,7 @@
       c.classList.toggle('is-active', active);
       c.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
+    reveal(bar.querySelector('.filter-chip.is-active'), push !== false);
     // the grid changes silently otherwise — nothing tells a screen reader
     if (announce && push !== false) {
       announce.textContent = shown + (shown === 1 ? ' photo' : ' photos') +
@@ -477,7 +521,24 @@
 
   var initial = decodeURIComponent((location.hash || '').replace('#', '')).replace(/-/g, ' ');
   if (!chips.some(function (c) { return c.getAttribute('data-filter') === initial; })) initial = 'all';
+  measure();
   apply(initial, false);
+
+  // Widths change when the screen turns or the label font arrives, so put
+  // the selected place back in view then. A phone also fires resize as its
+  // toolbar slides away mid-scroll; the row's width is unchanged then and a
+  // row moved by hand is left where it is.
+  window.addEventListener('resize', function () {
+    if (bar.clientWidth === lastWidth) return;
+    measure();
+    reveal(bar.querySelector('.filter-chip.is-active'), false);
+  });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () {
+      measure();
+      if (!touched) reveal(bar.querySelector('.filter-chip.is-active'), false);
+    });
+  }
 })();
 
 
