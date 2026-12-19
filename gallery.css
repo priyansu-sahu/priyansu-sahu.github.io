@@ -149,3 +149,61 @@
 .gallery-item.gallery-hidden {
   display: none;
 }
+
+/* On phones the places would wrap onto three or four lines, so they sit on
+   one row that scrolls sideways. The row runs through the page gutter to the
+   edge of the screen, and "all" still starts on the page's left margin.
+   app.js sets --fade-start / --fade-end so an edge fades only while there are
+   more places beyond it; the mask fades the text itself, so it suits either
+   theme. From 768px up the places fit in two lines at most and keep
+   wrapping, so nothing is hidden from a mouse. */
+@media (max-width: 767px) {
+  .gallery-filter {
+    --filter-gutter: var(--space-6); /* .site-wrapper's padding-inline */
+    --fade-start: 0px;
+    --fade-end: 0px;
+    flex-wrap: nowrap;
+    gap: var(--space-4);
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    margin-inline: calc(-1 * var(--filter-gutter));
+    padding-inline: var(--filter-gutter) 0;
+    scroll-padding-inline: var(--filter-gutter);
+    /* A scrolling row clips at its own edge, so it keeps room under the
+       places for the focus ring. The grid gives the same amount back below,
+       so nothing moves on the page. */
+    padding-bottom: var(--space-2);
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+    mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
+  }
+
+  .gallery-filter::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Right-hand gutter after the last place. A spacer rather than padding,
+     which some browsers leave out of a scrolling row's width. */
+  .gallery-filter::after {
+    content: "";
+    flex: 0 0 calc(var(--filter-gutter) - var(--space-4));
+  }
+
+  .filter-chip {
+    position: relative;
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  /* a taller area to tap, without changing how a place is drawn */
+  .filter-chip::before {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * var(--space-2)) 0;
+  }
+
+  .gallery-filter ~ .gallery-full {
+    padding-top: calc(var(--space-8) - var(--space-2));
+  }
+}
