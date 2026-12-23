@@ -211,9 +211,7 @@
     lightboxImg.alt = img.alt || 'Photograph';
     if (captionEl) {
       const cap = item.querySelector('.gallery-caption');
-      const loc = cap && cap.querySelector('.gallery-caption-loc');
-      const title = cap ? cap.childNodes[0].textContent.trim() : '';
-      captionEl.textContent = loc ? title + ' · ' + loc.textContent.trim() : title;
+      captionEl.textContent = cap ? cap.textContent.trim() : '';
     }
     if (exifEl) exifEl.textContent = item.dataset.exif || '';
     lightbox.removeAttribute('inert');
@@ -438,7 +436,9 @@
   const bar = document.querySelector('.gallery-filter');
   if (!bar) return;
   const chips = Array.from(bar.querySelectorAll('[data-filter]'));
-  const items = Array.from(document.querySelectorAll('.gallery-full .gallery-item'));
+  const grid = document.querySelector('.gallery-full');
+  const items = Array.from(grid.querySelectorAll('.gallery-item'));
+  const rows = Array.from(grid.querySelectorAll('.row'));
   const announce = document.getElementById('gallery-announce');
 
   // On phones the places sit on one row that scrolls sideways (gallery.css).
@@ -491,6 +491,10 @@
       it.classList.toggle('gallery-hidden', !show);
       if (show) shown++;
     });
+    grid.classList.toggle('is-filtered', loc !== 'all');
+    rows.forEach(function (row) {
+      row.classList.toggle('is-partial', Boolean(row.querySelector('.gallery-hidden')));
+    });
     chips.forEach(function (c) {
       const active = c.getAttribute('data-filter') === loc;
       c.classList.toggle('is-active', active);
@@ -502,21 +506,24 @@
       announce.textContent = shown + (shown === 1 ? ' photo' : ' photos') +
         (loc === 'all' ? '' : ' from ' + loc);
     }
-    window.dispatchEvent(new CustomEvent('gallery:filtered'));
     if (push !== false) {
       if (loc === 'all') history.replaceState(null, '', location.pathname + location.search);
-      else history.replaceState(null, '', '#' + loc.replace(/ /g, '-'));
+      else history.replaceState(null, '', address(loc));
     }
   }
 
+  // choosing the active place again brings everything back
   chips.forEach(function (c) {
-    c.addEventListener('click', function () { apply(c.getAttribute('data-filter'), true); });
+    c.addEventListener('click', function () {
+      apply(c.classList.contains('is-active') ? 'all' : c.getAttribute('data-filter'), true);
+    });
   });
 
-  var initial = decodeURIComponent((location.hash || '').replace('#', '')).replace(/-/g, ' ');
-  if (!chips.some(function (c) { return c.getAttribute('data-filter') === initial; })) initial = 'all';
+  // a place's own address, such as /gallery/#east-sussex
+  function address(loc) { return '#' + encodeURIComponent(loc.replace(/ /g, '-')); }
+  const linked = chips.find(function (c) { return address(c.getAttribute('data-filter')) === location.hash; });
   measure();
-  apply(initial, false);
+  apply(linked ? linked.getAttribute('data-filter') : 'all', false);
 
   // Widths change when the screen turns or the label font arrives, so put
   // the selected place back in view then. A phone also fires resize as its
@@ -536,60 +543,13 @@
 })();
 
 
-// --- Justified gallery rows (full frames, no crops) ---
-(function () {
-  const grid = document.querySelector('.gallery-full');
-  if (!grid) return;
-  const items = Array.from(grid.querySelectorAll('.gallery-item'));
-  if (!items.length) return;
-
-  const ratios = items.map(function (it) {
-    const im = it.querySelector('img');
-    const w = parseInt(im && im.getAttribute('width'), 10) || 3;
-    const h = parseInt(im && im.getAttribute('height'), 10) || 2;
-    return w / h;
-  });
-
-  grid.classList.add('gallery-justified');
-  items.forEach(function (it) {
-    const im = it.querySelector('img');
-    if (!im) return;
-    if (im.complete && im.naturalWidth) im.classList.add('is-loaded');
-    else im.addEventListener('load', function () { im.classList.add('is-loaded'); }, { once: true });
-  });
-
-  function layout() {
-    const W = grid.getBoundingClientRect().width;
-    if (!W) return;
-    const gap = parseFloat(getComputedStyle(grid).columnGap) || 12;
-    // One photo per row on phones. Otherwise aim high (55% of the grid width,
-    // capped at 600px): a row's real height is bounded by width / sum of its
-    // aspect ratios, so a tall target just means fewer photos per row — two
-    // landscapes, or a landscape beside a portrait, at roughly three times the
-    // area of the old three-up layout.
-    const target = W < 560 ? Infinity : Math.min(600, W * 0.55);
-    let row = [], sum = 0;
-    function flush(justify) {
-      if (!row.length) return;
-      const gaps = gap * (row.length - 1);
-      const h = justify ? (W - gaps - 0.5) / sum : Math.min(target, (W - gaps - 0.5) / sum);
-      row.forEach(function (i) {
-        items[i].style.width = (ratios[i] * h).toFixed(2) + 'px';
-        items[i].style.height = h.toFixed(2) + 'px';
-      });
-      row = []; sum = 0;
-    }
-    items.forEach(function (it, i) {
-      if (it.classList.contains('gallery-hidden')) return;
-      row.push(i); sum += ratios[i];
-      if (sum * target + gap * (row.length - 1) >= W) flush(true);
-    });
-    flush(false);
-  }
-
-  let raf = 0;
-  function schedule() { cancelAnimationFrame(raf); raf = requestAnimationFrame(layout); }
-  window.addEventListener('resize', schedule);
-  window.addEventListener('gallery:filtered', schedule);
-  layout();
-})();
+// --- Gallery photos fade in over their placeholder colour ---
+// The rows themselves are plain CSS. A photo is only hidden once this script is
+// running, so nothing stays invisible if it never does.
+document.querySelectorAll('.gallery-full img[loading="lazy"]').forEach(function (img) {
+  if (img.complete) return;
+  img.classList.add('is-loading');
+  const show = function () { img.classList.remove('is-loading'); };
+  img.addEventListener('load', show, { once: true });
+  img.addEventListener('error', show, { once: true }); // so its description can be read
+});

@@ -176,15 +176,19 @@ async function addPhoto({ imageBase64, filename, caption, loc, alt }) {
 function insertGalleryItem({ stem, caption, loc, alt, w, h, style }) {
   const file = R('gallery', 'index.html');
   let c = read(file); const n = nlOf(c);
-  const anchor = '<section class="gallery-full">';
-  const i = c.indexOf(anchor);
-  if (i < 0) throw new Error('Could not find the gallery section.');
-  const at = i + anchor.length;
-  const L = [``, ``,
-    `        <div class="gallery-item" data-lightbox data-large="../assets/${stem}-lg.webp" data-loc="${attr(loc)}" style="${style}">`,
-    `          <picture><source srcset="../assets/${stem}.webp" type="image/webp"><img src="../assets/${stem}.jpg" alt="${attr(alt)}" loading="lazy" decoding="async" width="${w}" height="${h}"></picture>`,
-    `          <div class="gallery-caption">${typo(esc(caption))} <span class="gallery-caption-loc">${esc(loc)}</span></div>`,
-    `        </div>`];
+  const section = '<section class="gallery-full">' + n;
+  const waiting = '        <div class="row row--new">' + n;
+  let at = c.indexOf(section);
+  if (at < 0) throw new Error('Could not find the gallery section.');
+  at += section.length;
+  // new photos share one row at the top until they get a line in _admin/order.txt
+  if (c.startsWith(waiting, at)) at += waiting.length;
+  else c = c.slice(0, at) + waiting + '        </div>' + n + c.slice(at), at += waiting.length;
+  const L = [
+    `          <div class="gallery-item${h > w ? ' gallery-item--portrait' : ''}" data-lightbox data-large="../assets/${stem}-lg.webp" data-loc="${attr(loc)}" style="${style}">`,
+    `            <picture><source srcset="../assets/${stem}.webp" type="image/webp"><img src="../assets/${stem}.jpg" alt="${attr(alt)}" loading="lazy" decoding="async" width="${w}" height="${h}"></picture>`,
+    `            <div class="gallery-caption">${typo(esc(caption))}<span class="gallery-caption-loc">, ${esc(loc)}</span></div>`,
+    `          </div>`, ``];
   c = c.slice(0, at) + L.join(n) + c.slice(at);
   writeF(file, c);
   const chips = [...c.matchAll(/data-filter="([^"]+)"/g)].map(m => m[1]);

@@ -14,9 +14,23 @@ Starts a local server on <http://localhost:4517> and opens it in your browser. T
 
 - **Quote**: appends a `<li>` to `quotes/index.html`. Straight quotes/apostrophes become typographic (`&rsquo;`, `&ldquo;…&rdquo;`). No em dashes, ever.
 - **Post**: creates `writing/<slug>/index.html` from `templates/post.html` and prepends an entry to `writing/index.html`. Write the body as plain text, one blank line between paragraphs.
-- **Photo**: pick a JPG; it's auto-rotated and resized to 1600px on the long edge, written as `.jpg` (q88) + `.webp` (q82) in `assets/`, plus a 4000px `-lg.webp` (q90) that the lightbox swaps in and zooms into, and a gallery item is added to the **top** of `gallery/index.html`. The photo's proportions and its average color (shown while it loads) are baked into the markup; camera settings are not. `npm run photo-meta` re-derives both for every existing photo. `npm run large` builds the `-lg.webp` tier for every existing photo from the camera originals (searches `~/Desktop`, or `PHOTO_SOURCES`) and bakes `data-large` into the markup; `LARGE_EDGE=6192 npm run large -- --force` for full resolution.
+- **Photo**: pick a JPG; it's auto-rotated and resized to 1600px on the long edge, written as `.jpg` (q88) + `.webp` (q82) in `assets/`, plus a 4000px `-lg.webp` (q90) that the lightbox swaps in and zooms into, and the photo is added to the **top** of `gallery/index.html`, where it waits until you give it a place (see below). The photo's proportions and its average color (shown while it loads) are baked into the markup; camera settings are not. `npm run photo-meta` re-derives both for every existing photo. `npm run large` builds the `-lg.webp` tier for every existing photo from the camera originals (searches `~/Desktop`, or `PHOTO_SOURCES`) and bakes `data-large` into the markup; `LARGE_EDGE=6192 npm run large -- --force` for full resolution.
 
 After each action you get an **open preview** link; the server also serves the real site from disk, so you see the actual page before anything is public.
+
+## The order of the gallery
+
+`order.txt` in this folder lists the rows of the gallery: one line is one row, and a photo on a line of its own runs the full width. Move the names around, then run:
+
+```
+npm run order
+```
+
+It only moves photos, never edits or drops one. New photos that have no line yet stay at the top, and the command names them. Two upright photos side by side are allowed but reported, since they make a narrow pair.
+
+## Shared parts of every page
+
+The header, the footer, the security tags and the photo viewer's markup live in `_partials/`. Edit them there, then run `npm run sync` to copy them into every page, including new posts.
 
 ## Publishing
 
@@ -25,6 +39,6 @@ The tool only writes files locally; it never commits or pushes. When the preview
 ## Notes
 
 - **Home page featuring is manual**: that layout is hand-tuned, so new photos go to the gallery only.
-- A **new city** won't get a gallery filter chip automatically; add one in `gallery/index.html` if you want it filterable.
+- A **new city** won't get a gallery filter automatically; add a button for it in `gallery/index.html`, in the group for its trip, if you want it filterable.
 - Needs `npm install` once (for `sharp`).
 - Env: `ADMIN_PORT` to change the port; `ADMIN_NO_OPEN=1` to skip auto-opening the browser.

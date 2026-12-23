@@ -1,76 +1,169 @@
-/* Gallery Page - Full photo grid */
+/* Gallery page: the place filter, then rows of photos */
 
 .page-head {
   padding-bottom: var(--space-5);
 }
 
-/* the line that closes the page, in the voice that opened it */
-.gallery-end {
-  color: var(--color-text-muted);
-  margin-bottom: var(--space-8);
-}
+/* ============================================================
+   ROWS
+   One .row in the page is one row on screen, in the order set by
+   _admin/order.txt. Every photo grows in proportion to its own shape, so the
+   photos in a row come out at one height and nothing is ever cropped.
+   ============================================================ */
 
 .gallery-full {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
-  padding-top: var(--space-8);
-  padding-bottom: var(--space-16);
+  --gap: var(--space-3);
+  padding-block: var(--space-6) calc(2.25rem - var(--gap));
 }
 
-@media (min-width: 768px) {
-  .gallery-full {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+/* the space below belongs to the photo, so a row emptied by a filter takes none */
+.gallery-full .gallery-item {
+  margin-bottom: var(--gap);
+}
+
+@media (min-width: 608px) {
+  .row {
+    display: flex;
+    align-items: flex-start;
+    column-gap: var(--gap);
+  }
+
+  .row > .gallery-item {
+    flex: var(--ar) 1 0px;
+    min-width: 0;
+  }
+
+  /* What a filter leaves of a row, and an upright photo on its own, are not
+     stretched to the full width. Nor are new photos still waiting for a place
+     in the order, which simply fill rows as they come. */
+  .row.is-partial > .gallery-item,
+  .row > .gallery-item--portrait:only-child,
+  .row--new > .gallery-item {
+    max-width: calc(var(--ar) * min(600px, 55%));
+  }
+
+  .row--new {
+    flex-wrap: wrap;
+  }
+
+  .row--new > .gallery-item {
+    flex-basis: calc(var(--ar) * 30%);
   }
 }
 
-@media (min-width: 1200px) {
-  .gallery-full {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+/* A photo on its own runs the full width. In a window too short to show it whole,
+   it steps down to a size that fits: clearly smaller, never just short of the edge. */
+@media (min-width: 1100px) and (max-height: 779px) {
+  .row > .gallery-item:only-child {
+    max-width: calc(var(--ar) * min(600px, 100vh - 48px));
   }
 }
 
-@media (max-width: 420px) {
-  .gallery-full {
-    gap: var(--space-3);
+/* the gap between two trips, empty or with a line in it */
+.trip-gap {
+  max-width: none;
+  margin-block: calc(2.25rem - var(--gap)) 3.25rem;
+  text-wrap: balance;
+}
+
+hr.trip-gap {
+  height: 0;
+  border: 0;
+  margin-block: calc(3.5rem - var(--gap)) 0;
+}
+
+@media (min-width: 608px) {
+  hr.trip-gap {
+    margin-top: calc(6rem - var(--gap));
   }
 }
 
-/* Justified rows (applied by JS; the grid above is the no-JS fallback).
-   Row heights are computed in app.js from each photo's true aspect ratio,
-   so nothing is cropped. */
-.gallery-full.gallery-justified {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
+.trip-gap a {
+  color: var(--color-text-muted);
+  text-decoration-color: var(--color-accent);
 }
 
-.gallery-justified .gallery-item {
-  flex: 0 0 auto;
-  aspect-ratio: auto;
+.trip-gap a:hover {
+  color: var(--color-text);
 }
 
-/* dominant-color placeholder shows through while the photo loads */
-.gallery-justified .gallery-item img {
-  opacity: 0;
+.is-filtered .trip-gap {
+  display: none;
+}
+
+/* the line that closes the page */
+.gallery-end {
+  color: var(--color-text-muted);
+}
+
+/* photos fade in over their own colour as they arrive (app.js sets the class) */
+.gallery-full img {
   transition: opacity 500ms var(--ease-out);
 }
 
-.gallery-justified .gallery-item img.is-loaded {
-  opacity: 1;
+.gallery-full img.is-loading {
+  opacity: 0;
+}
+
+/* ============================================================
+   CAPTIONS
+   Under the photo on touch screens. With a mouse the wall stays clean, and
+   the caption appears on the photo when it is pointed at or tabbed to.
+   ============================================================ */
+
+@media (hover: none) {
+  .gallery-full .gallery-item {
+    margin-bottom: var(--space-5);
+  }
+}
+
+@media (hover: hover) {
+  .gallery-full .gallery-caption {
+    position: absolute;
+    inset: auto 0 0;
+    padding: 2.5rem var(--space-4) var(--space-3);
+    /* the lightest shade that keeps the words above 4.5:1 on all 106 photos */
+    background: linear-gradient(to top, rgba(20, 17, 14, 0.72), rgba(20, 17, 14, 0.52) 45%, transparent);
+    color: #f6f3ec;
+    opacity: 0;
+    transition: opacity 400ms var(--ease-out);
+    pointer-events: none;
+  }
+
+  .gallery-full .gallery-caption-loc {
+    color: inherit;
+  }
+
+  .gallery-item:hover .gallery-caption,
+  .gallery-item:focus-visible .gallery-caption {
+    opacity: 1;
+  }
 }
 
 
 /* ============================================================
-   LOCATION FILTER
+   PLACE FILTER — places grouped by trip, newest first
    ============================================================ */
-.gallery-filter {
+
+.gallery-filter,
+.filter-trip {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3) var(--space-4);
 }
 
+.gallery-filter {
+  column-gap: 2.75rem;
+}
+
+/* The selected place is set in a heavier weight, which is wider. Reserve
+   that width on every chip so picking one never nudges its neighbors or
+   pushes a place onto the next line. */
 .filter-chip {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
   font-family: var(--font-label);
   font-size: var(--text-xs);
   text-transform: lowercase;
@@ -82,15 +175,6 @@
   color: var(--color-text-muted);
 }
 
-/* The selected place is set in a heavier weight, which is wider. Reserve
-   that width on every chip so picking one never nudges its neighbors or
-   pushes a place onto the next line. */
-.filter-chip {
-  display: inline-flex;
-  flex-direction: column;
-  align-items: center;
-}
-
 .filter-chip::after {
   content: attr(data-filter);
   content: attr(data-filter) / "";
@@ -100,6 +184,13 @@
   visibility: hidden;
   pointer-events: none;
   user-select: none;
+}
+
+/* a taller area to tap, without changing how a place is drawn */
+.filter-chip::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-2)) 0;
 }
 
 .filter-chip.is-active {
@@ -127,7 +218,7 @@
     --fade-start: 0px;
     --fade-end: 0px;
     flex-wrap: nowrap;
-    gap: var(--space-4);
+    column-gap: var(--space-8);
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-x: contain;
@@ -151,23 +242,21 @@
      which some browsers leave out of a scrolling row's width. */
   .gallery-filter::after {
     content: "";
-    flex: 0 0 calc(var(--filter-gutter) - var(--space-4));
+    flex: 0 0 1px;
+    margin-left: calc(var(--filter-gutter) - var(--space-8) - 1px);
   }
 
-  .filter-chip {
-    position: relative;
-    flex: 0 0 auto;
+  .filter-trip {
+    flex-wrap: nowrap;
+  }
+
+  .filter-chip,
+  .filter-trip {
+    flex: none;
     white-space: nowrap;
   }
 
-  /* a taller area to tap, without changing how a place is drawn */
-  .filter-chip::before {
-    content: "";
-    position: absolute;
-    inset: calc(-1 * var(--space-2)) 0;
-  }
-
   .gallery-filter ~ .gallery-full {
-    padding-top: calc(var(--space-8) - var(--space-2));
+    padding-top: calc(var(--space-6) - var(--space-2));
   }
 }

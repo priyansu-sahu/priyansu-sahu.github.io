@@ -1,0 +1,76 @@
+# The order of the gallery.
+#
+# One line is one row, left to right. A photo on a line of its own stands alone and
+# runs the full width. Move the names around, then run:  npm run order
+#
+# Anything after a # is only a reminder and is ignored.
+# --- is the gap between two trips. A page address and some words after it put a
+# link in the gap; with nothing after it the gap stays empty.
+# A new photo waits at the top of the gallery until you give it a line here.
+
+# copenhagen, humlebæk, zealand, prague, vienna, hallstatt
+R0003093 R0003237          # green door / nyhavn 17
+R0003150 R0003123          # christianshavn canal / inner harbor
+R0003257 R0003258          # bjørnsholm / canal tour
+R0003264                   # royal yacht
+R0003119 R0003306          # nyhavn / pantomime theatre, tivoli
+R0003313 R0003332          # tivoli lake / carousel, tivoli
+R0003304                   # moored
+R0003395 R0003501          # louisiana museum / louisiana lawn
+R0003434 R0003488          # rain on the terrace, louisiana / øresund shore
+R0003537 R0003599 R0003550 # forest tower / sheep, møn / inside forest tower
+R0003653 R0003757          # vesterport / charles bridge
+R0003805 R0003977          # under charles bridge / from petřín tower
+R0003988 R0003858          # blue vespa / castle courtyard
+R0004038                   # morning tram
+R0004321 R0004344          # heldenplatz / heldenplatz tour car
+R0004281 R0004362          # neptune fountain, schönbrunn / stadtpark
+R0004400                   # hallstätter see
+R0004397 R0004543          # hallstatt ferry / market square
+R0004551                   # swan boats
+
+--- /writing/solo-travels/ copenhagen, prague, and vienna. 3 cities. 12 days. solo.
+
+# london, east sussex, paris, washington
+R0002146 R0001739          # gallery light / london eye
+R0001763 R0002134          # borough market / tower chapel
+R0001796 R0001812          # notting hill / portobello road
+R0002114 R0002119          # beefeaters / tower bridge
+R0001835 R0001851          # downland ponies / seven sisters
+R0001838                   # south downs
+R0001848 R0001855          # beachy head / belle tout
+R0002037 R0001944          # marais lane / musée d’orsay
+R0001957 R0001975          # orsay window / orsay clock
+R0002069 R0002017          # seine / after dark
+R0002077 R0002108          # tuileries / le duc
+R0001990                   # tuileries at dusk
+R0001999 R0002174          # louvre / jefferson memorial
+
+---
+
+# tokyo, kyoto, nara, osaka, tokyo again, kamakura
+R0000407 R0000450          # sunlit lane / backstreet
+R0000415 R0000631          # modern entrance / skytree
+R0000608 R0000606          # izakaya alley / green supra
+R0000630 R0000645          # shopfront / rickshaw crossing
+R0000435 R0000714          # suburban street / wooden pavilion
+R0000677                   # matcha bar
+R0000763 R0000767          # city avenue / skyline gt-r
+R0000848 R0000887 R0000866 # torii at dusk / inari at night / fushimi inari
+R0001046 R0000891          # higashiyama night / rōmon gate
+R0000863 R0000996          # grandpa / cat café
+R0000908 R0000938          # street corner / courtyard garden
+R0001072 R0001193          # arashiyama / boat landing
+R0001115 R0001150          # pond garden / hillside temple
+R0001195 R0001168          # hilltop park / arashiyama hills
+R0001267 R0001288          # deer / castle turret
+R0001289 R0001320          # castle park / street murals
+R0001365                   # shinkansen
+R0001414 R0001409          # matcha latte / garden café
+R0001439 R0001448          # temple terrace / pine loop
+R0001507 R0001444          # alley cafés / shrine hall
+R0001525 R0001663          # red copen / red mini
+R0001521 R0001664          # suburban corner / residential alleyway 
+R0001636 R0001606          # temple gate / koi pond
+R0001594 R0001680          # bay view / coastal road
+R0001682                   # windsurfer
