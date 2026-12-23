@@ -62,6 +62,13 @@
   const rows = Array.from(grid.querySelectorAll('.row'));
   const announce = document.getElementById('gallery-announce');
 
+  // On a filtered page, rows that are still whole stay as they are. What is left
+  // of the others gathers in one last row, so no row stops short mid-page.
+  const members = rows.map(function (row) { return Array.from(row.children); });
+  const loose = document.createElement('div');
+  loose.className = 'row row--loose';
+  grid.append(loose);
+
   // On phones the places sit on one row that scrolls sideways (gallery.css).
   // Fade whichever edge still has places beyond it, and keep the selected
   // place in view. Where the places wrap instead, there is nothing to scroll
@@ -113,8 +120,10 @@
       if (show) shown++;
     });
     grid.classList.toggle('is-filtered', loc !== 'all');
-    rows.forEach(function (row) {
-      row.classList.toggle('is-partial', Boolean(row.querySelector('.gallery-hidden')));
+    rows.forEach(function (row, i) {
+      const left = members[i].filter(function (it) { return !it.classList.contains('gallery-hidden'); });
+      if (row.children.length < members[i].length) row.append.apply(row, members[i]);
+      if (left.length < members[i].length) loose.append.apply(loose, left);
     });
     chips.forEach(function (c) {
       const active = c.getAttribute('data-filter') === loc;

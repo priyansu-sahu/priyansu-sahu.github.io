@@ -33,29 +33,20 @@
     min-width: 0;
   }
 
-  /* What a filter leaves of a row, and an upright photo on its own, are not
-     stretched to the full width. Nor are new photos still waiting for a place
-     in the order, which simply fill rows as they come. */
-  .row.is-partial > .gallery-item,
+  /* An upright photo on its own is not stretched to the full width. Nor is the
+     last of the loose ones: photos a filter has parted from their neighbors, and
+     new ones with no place in the order yet, which fill rows as they come. */
   .row > .gallery-item--portrait:only-child,
-  .row--new > .gallery-item {
+  .row--loose > .gallery-item {
     max-width: calc(var(--ar) * min(600px, 55%));
   }
 
-  .row--new {
+  .row--loose {
     flex-wrap: wrap;
   }
 
-  .row--new > .gallery-item {
+  .row--loose > .gallery-item {
     flex-basis: calc(var(--ar) * 30%);
-  }
-}
-
-/* A photo on its own runs the full width. In a window too short to show it whole,
-   it steps down to a size that fits: clearly smaller, never just short of the edge. */
-@media (min-width: 1100px) and (max-height: 779px) {
-  .row > .gallery-item:only-child {
-    max-width: calc(var(--ar) * min(600px, 100vh - 48px));
   }
 }
 
@@ -69,7 +60,7 @@
 hr.trip-gap {
   height: 0;
   border: 0;
-  margin-block: calc(3.5rem - var(--gap)) 0;
+  margin-block: calc(8.25rem - var(--gap)) 0;
 }
 
 @media (min-width: 608px) {
@@ -94,6 +85,7 @@ hr.trip-gap {
 
 /* the line that closes the page */
 .gallery-end {
+  font-style: italic;
   color: var(--color-text-muted);
 }
 

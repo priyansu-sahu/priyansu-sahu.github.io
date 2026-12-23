@@ -10,9 +10,9 @@
 
 # copenhagen, humlebæk, zealand, prague, vienna, hallstatt
 R0003093 R0003237          # green door / nyhavn 17
+R0003264                   # royal yacht
 R0003150 R0003123          # christianshavn canal / inner harbor
 R0003257 R0003258          # bjørnsholm / canal tour
-R0003264                   # royal yacht
 R0003119 R0003306          # nyhavn / pantomime theatre, tivoli
 R0003313 R0003332          # tivoli lake / carousel, tivoli
 R0003304                   # moored
@@ -29,7 +29,7 @@ R0004400                   # hallstätter see
 R0004397 R0004543          # hallstatt ferry / market square
 R0004551                   # swan boats
 
---- /writing/solo-travels/ copenhagen, prague, and vienna. 3 cities. 12 days. solo.
+--- /writing/solo-travels/ copenhagen, prague,&nbsp;and&nbsp;vienna. 3 cities. 12 days. solo.
 
 # london, east sussex, paris, washington
 R0002146 R0001739          # gallery light / london eye

@@ -44,7 +44,7 @@ function photo(name, alone) {
   // a photo that fills the column gets its larger file, where one exists, on screens that need it
   const large = alone && !upright && fs.existsSync(path.join(ROOT, 'assets', `${name}-2560.webp`));
   const source = large
-    ? `srcset="../assets/${name}.webp 1600w, ../assets/${name}-2560.webp 2560w" sizes="(min-width: 1100px) and (max-height: 779px) 900px, (min-width: 1360px) 1264px, (min-width: 1024px) calc(100vw - 96px), calc(100vw - 48px)"`
+    ? `srcset="../assets/${name}.webp 1600w, ../assets/${name}-2560.webp 2560w" sizes="(min-width: 1360px) 1264px, (min-width: 1024px) calc(100vw - 96px), calc(100vw - 48px)"`
     : `srcset="../assets/${name}.webp"`;
   return html
     .replace(/class="gallery-item[^"]*"/, `class="gallery-item${upright ? ' gallery-item--portrait' : ''}"`)
@@ -54,7 +54,7 @@ function photo(name, alone) {
 }
 const row = (list, kind = '') => `        <div class="row${kind}">\n${list.map((name) => photo(name, list.length === 1 && !kind)).join('\n')}\n        </div>\n`;
 
-let out = waiting.length ? row(waiting, ' row--new') : '';
+let out = waiting.length ? row(waiting, ' row--loose') : '';
 for (const line of lines) {
   if (line.startsWith('---')) {
     const [, href, words] = line.match(/^---\s*(\S*)\s*(.*)$/);

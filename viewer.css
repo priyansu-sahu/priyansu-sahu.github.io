@@ -111,6 +111,8 @@ body.viewer-open {
 .lightbox button:hover,
 .lightbox-zoom[aria-pressed="true"] { color: #fff; }
 
+.lightbox-zoom[aria-pressed="true"] .plus { display: none; }
+
 .lightbox-close { top: 1rem; right: 0.875rem; }
 .lightbox-zoom  { top: 4rem; right: 0.875rem; }
 

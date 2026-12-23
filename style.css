@@ -1,6 +1,5 @@
 /* ============================================================
    PHOTOGRAPHY PORTFOLIO — Style
-   Art direction: Anecdote NYC warmth + Oxidist book typography
    ============================================================ */
 
 /* --- Design Tokens --- */
@@ -37,7 +36,6 @@
 
 /* --- Light Mode (default) --- */
 :root, [data-theme="light"] {
-  /* washi paper, sumi ink, one clay accent */
   color-scheme: light;
   --color-bg:          #eeeae2;
   --color-surface:     #ebe5d9;
@@ -282,7 +280,15 @@ body {
 .page-head p {
   max-width: none;
   font-weight: 300;
+  font-style: italic;
   color: var(--color-text-muted);
+}
+
+/* on phones the line always starts under the name, however short it is */
+@media (max-width: 599px) {
+  .page-head p {
+    flex-basis: 100%;
+  }
 }
 
 /* ============================================================
@@ -347,6 +353,7 @@ body {
 }
 
 .home-end {
+  row-gap: var(--space-12);
   margin-top: var(--space-12);
 }
 
@@ -372,6 +379,9 @@ body {
 /* the two things to do on this page are set alike */
 .see-more-link,
 .contact-email {
+  display: inline-block;
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--color-divider);
   font-size: 1.5rem;
   line-height: 1.25;
   color: var(--color-text);
@@ -382,17 +392,11 @@ body {
 .see-more-link:hover,
 .contact-email:hover {
   color: var(--color-accent);
+  border-color: var(--color-accent);
 }
 
 .contact-email {
-  display: inline-block;
   overflow-wrap: anywhere;
-  padding-bottom: var(--space-1);
-  border-bottom: 1px solid var(--color-divider);
-}
-
-.contact-email:hover {
-  border-color: var(--color-accent);
 }
 
 .home-note,
@@ -438,6 +442,11 @@ body {
   max-width: none;
   margin-block: calc(-1 * var(--space-6)) var(--space-6);
   color: var(--color-text-muted);
+}
+
+/* in a short window the photo gets smaller, so the words on the road still show */
+.missing + .gallery-item {
+  max-width: max(20rem, calc((100vh - 14.5rem) * 2.08));
 }
 
 /* ============================================================

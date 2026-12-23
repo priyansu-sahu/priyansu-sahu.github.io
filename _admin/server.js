@@ -189,7 +189,7 @@ function insertGalleryItem({ stem, caption, loc, alt, w, h, style }) {
   const file = R('gallery', 'index.html');
   let c = read(file); const n = nlOf(c);
   const section = '<section class="gallery-full">' + n;
-  const waiting = '        <div class="row row--new">' + n;
+  const waiting = '        <div class="row row--loose">' + n;
   let at = c.indexOf(section);
   if (at < 0) throw new Error('Could not find the gallery section.');
   at += section.length;

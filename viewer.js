@@ -35,8 +35,8 @@
   let closeTimer = 0;
 
   function captionOf(item) { return item.querySelector('.gallery-caption'); }
-  function visibleItems() {
-    return items.filter(function (item) { return !item.classList.contains('gallery-hidden'); });
+  function visibleItems() { // in the order they show, which a filter can change
+    return Array.from(document.querySelectorAll('[data-lightbox]:not(.gallery-hidden)'));
   }
 
   // a photo that fails to load shows its description instead
