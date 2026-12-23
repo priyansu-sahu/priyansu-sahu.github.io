@@ -64,21 +64,23 @@
 
     <main id="main">
 
-      <section class="hero">
-        <div class="hero-label" aria-hidden="true">404</div>
-        <div class="hero-content">
-          <h1>page not <em>found</em></h1>
-          <p>
-            the page you tried to reach has wandered off, or never existed.
-            take a different path:
-          </p>
-          <p style="margin-top: var(--space-4);">
-            <a href="/">home</a> &middot;
-            <a href="/gallery/">gallery</a> &middot;
-            <a href="/writing/">writing</a>
-          </p>
-        </div>
-      </section>
+      <div class="page-head">
+        <h1>page not found</h1>
+      </div>
+
+      <p class="missing">
+        the page you tried to reach has wandered off, or never existed.
+        take a different path:
+        <a href="/">home</a>, <a href="/gallery/">gallery</a>, <a href="/writing/">writing</a>
+      </p>
+
+      <figure class="gallery-item" style="--ar:1.4995;--tone:#54575e">
+        <picture>
+          <source srcset="/assets/R0001796.webp" type="image/webp">
+          <img src="/assets/R0001796.jpg" alt="notting hill" loading="eager" fetchpriority="high" decoding="async" width="1600" height="1067">
+        </picture>
+        <figcaption class="gallery-caption">notting hill<span class="gallery-caption-loc">, london</span></figcaption>
+      </figure>
 
     </main>
 

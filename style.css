@@ -264,76 +264,6 @@ body {
 }
 
 /* ============================================================
-   HERO — Anecdote-style warm, document-like introduction
-   ============================================================ */
-
-.hero {
-  padding-block: var(--space-12) var(--space-16);
-  display: grid;
-  gap: var(--space-8);
-}
-
-@media (min-width: 768px) {
-  .hero {
-    grid-template-columns: 160px 1fr;
-    gap: var(--space-12);
-    padding-block: var(--space-16) var(--space-12);
-  }
-}
-
-.hero-label {
-  font-family: var(--font-label);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  text-transform: uppercase;
-  color: var(--color-text-muted);
-  text-align: left;
-}
-
-@media (min-width: 768px) {
-  .hero-label { text-align: right; padding-top: 0.35em; }
-}
-
-/* lowercase headline, italic ampersand accent, scaled up on desktop */
-.hero-content h1 {
-  font-size: var(--text-2xl);
-  font-weight: 300;
-  line-height: 1.03;
-  letter-spacing: -0.015em;
-  margin-bottom: var(--space-6);
-}
-
-@media (min-width: 768px) {
-  .hero-content h1 {
-    font-size: var(--text-3xl);
-  }
-}
-
-.hero-content h1 em {
-  color: var(--color-accent);
-  padding-inline: 0.08em;
-}
-
-.hero-content p {
-  color: var(--color-text-muted);
-  max-width: 55ch;
-  line-height: 1.8;
-}
-
-.hero-content p > em {
-  color: var(--color-text);
-}
-
-.hero-content .hero-note {
-  margin-top: var(--space-5);
-  font-family: var(--font-label);
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1.6;
-  color: var(--color-text-faint);
-}
-
-/* ============================================================
    PHOTOGRAPHS — shared by the home page, the gallery and the 404 page
    Each photo carries its proportions (--ar, width over height) and its
    average colour (--tone) in its style attribute: see `npm run photo-meta`.
@@ -341,6 +271,9 @@ body {
 
 .gallery-item {
   position: relative;
+}
+
+[data-lightbox] {
   cursor: pointer;
 }
 
@@ -461,6 +394,16 @@ body {
 
 .contact-link:hover {
   color: var(--color-text);
+}
+
+/* ============================================================
+   404 — the sentence, then a street marked NO ENTRY
+   ============================================================ */
+
+.missing {
+  max-width: none;
+  margin-block: calc(-1 * var(--space-6)) var(--space-6);
+  color: var(--color-text-muted);
 }
 
 /* ============================================================
