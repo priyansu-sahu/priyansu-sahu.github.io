@@ -11,8 +11,6 @@
   --text-base: clamp(1rem,     0.95rem + 0.25vw, 1.125rem);
   --text-lg:   clamp(1.125rem, 1rem    + 0.75vw, 1.5rem);
   --text-xl:   clamp(1.5rem,   1.2rem  + 1.25vw, 2.25rem);
-  --text-2xl:  clamp(2rem,     1.2rem  + 2.5vw,  3.5rem);
-  --text-3xl:  clamp(2.5rem,   1rem    + 4vw,    5rem);
 
   /* Spacing (4px base) */
   --space-1:  0.25rem;
@@ -30,7 +28,6 @@
 
   /* Fonts */
   --font-body: 'Crimson Pro', 'Georgia', serif;
-  --font-display: 'Crimson Pro', 'Georgia', serif;
   --font-label: 'Satoshi', 'Helvetica Neue', sans-serif;
 
   /* Transitions */
