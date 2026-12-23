@@ -4,8 +4,9 @@
 // is replaced with _partials/NAME.html. Pages are found by those markers, so a
 // new post needs no registering. Run via `npm run sync`.
 //
-// In the header, the link to a page's own section is marked as current, and a
-// line with data-only="tools" is kept only on pages in that section.
+// In the header, the link to a page's own section is marked as current. A line
+// with data-only="tools" is kept only on pages in that section, and one with
+// data-except="index.html" everywhere but on the home page.
 
 const fs = require('fs');
 const path = require('path');
@@ -29,10 +30,11 @@ function pages(dir) {
 
 function render(name, rel) {
   const [section, ...rest] = rel.replace('_admin/templates', 'writing/new').split('/');
+  const rule = / data-(only|except)="([^"]*)"/;
   return partials[name].split('\n')
-    .filter((line) => !line.includes('data-only=') || line.includes(`data-only="${section}"`))
+    .filter((line) => { const m = line.match(rule); return !m || (m[1] === 'only') === (m[2] === section); })
+    .map((line) => line.replace(rule, ''))
     .join('\n')
-    .replace(` data-only="${section}"`, '')
     .replace(`href="/${section}/" class="nav-link"`, `$& aria-current="${rest.length === 1 ? 'page' : 'true'}"`);
 }
 

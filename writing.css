@@ -201,3 +201,37 @@
   text-align: center;
   color: var(--color-text-faint);
 }
+
+/* ---- where to go from here: under each post, in the words of the menu ---- */
+.article-next {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-5);
+  margin-top: var(--space-16);
+  line-height: 1.6;
+}
+
+.article-next dt {
+  color: var(--color-text-muted);
+}
+
+.article-next a {
+  color: inherit;
+  text-decoration-color: var(--color-accent);
+}
+
+.article-next a:hover {
+  color: var(--color-accent);
+}
+
+/* room for a fingertip between lines of links */
+@media (pointer: coarse) {
+  .article-next {
+    row-gap: 0;
+    line-height: 2.75rem;
+  }
+
+  .article-next a {
+    display: inline-block;
+  }
+}

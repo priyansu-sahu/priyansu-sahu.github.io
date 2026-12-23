@@ -79,6 +79,7 @@ hr.trip-gap {
 }
 
 .trip-gap a {
+  display: inline-block;
   color: var(--color-text-muted);
   text-decoration-color: var(--color-accent);
 }
@@ -140,7 +141,6 @@ hr.trip-gap {
   }
 }
 
-
 /* ============================================================
    PLACE FILTER — places grouped by trip, newest first
    ============================================================ */
@@ -156,11 +156,18 @@ hr.trip-gap {
   column-gap: 2.75rem;
 }
 
+/* room for a fingertip between two lines of places */
+@media (pointer: coarse) {
+  .gallery-filter,
+  .filter-trip {
+    row-gap: 1.375rem;
+  }
+}
+
 /* The selected place is set in a heavier weight, which is wider. Reserve
    that width on every chip so picking one never nudges its neighbors or
    pushes a place onto the next line. */
 .filter-chip {
-  position: relative;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -184,13 +191,6 @@ hr.trip-gap {
   visibility: hidden;
   pointer-events: none;
   user-select: none;
-}
-
-/* a taller area to tap, without changing how a place is drawn */
-.filter-chip::before {
-  content: "";
-  position: absolute;
-  inset: calc(-1 * var(--space-2)) 0;
 }
 
 .filter-chip.is-active {
@@ -226,10 +226,11 @@ hr.trip-gap {
     margin-inline: calc(-1 * var(--filter-gutter));
     padding-inline: var(--filter-gutter) 0;
     scroll-padding-inline: var(--filter-gutter);
-    /* A scrolling row clips at its own edge, so it keeps room under the
-       places for the focus ring. The grid gives the same amount back below,
-       so nothing moves on the page. */
-    padding-bottom: var(--space-2);
+    /* A scrolling row clips at its own edge, so it keeps room above and below
+       the places for a fingertip and the focus ring, and gives it back in its
+       margins so nothing moves on the page. */
+    padding-block: var(--space-3);
+    margin-block: calc(-1 * var(--space-3));
     -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
     mask-image: linear-gradient(to right, transparent, #000 var(--fade-start), #000 calc(100% - var(--fade-end)), transparent);
   }
@@ -254,9 +255,5 @@ hr.trip-gap {
   .filter-trip {
     flex: none;
     white-space: nowrap;
-  }
-
-  .gallery-filter ~ .gallery-full {
-    padding-top: calc(var(--space-6) - var(--space-2));
   }
 }
