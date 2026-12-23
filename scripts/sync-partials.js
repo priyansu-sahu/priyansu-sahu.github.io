@@ -1,83 +1,51 @@
 #!/usr/bin/env node
-// Sync HTML partials. Replaces content between
-// `<!-- @partial:NAME -->` and `<!-- @end -->` with the body of
-// `_partials/NAME.html`. Run via `npm run sync`.
+// Copy the shared HTML into every page. Whatever sits between
+//   <!-- @partial:NAME -->  and  <!-- @end -->
+// is replaced with _partials/NAME.html. Pages are found by those markers, so a
+// new post needs no registering. Run via `npm run sync`.
+//
+// In the header, the link to a page's own section is marked as current, and a
+// line with data-only="tools" is kept only on pages in that section.
 
 const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.join(__dirname, '..');
-const PARTIALS_DIR = path.join(ROOT, '_partials');
-const TARGETS = [
-  'index.html',
-  'quotes/index.html',
-  'gallery/index.html',
-  'writing/index.html',
-  'writing/6-days/index.html',
-  'writing/solo-travels/index.html',
-  'writing/ishq-mohabbat-pyaar/index.html',
-  'tools/index.html',
-  'tools/diff/index.html',
-  'tools/wordcount/index.html',
-  '404.html',
-];
+const PARTIALS = path.join(ROOT, '_partials');
+const read = (file) => fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
 
-function loadPartials() {
-  const map = {};
-  if (!fs.existsSync(PARTIALS_DIR)) return map;
-  for (const file of fs.readdirSync(PARTIALS_DIR)) {
-    if (!file.endsWith('.html')) continue;
-    const name = file.replace(/\.html$/, '');
-    const content = fs.readFileSync(path.join(PARTIALS_DIR, file), 'utf8')
-      .replace(/\r\n/g, '\n')
-      .replace(/\s+$/, '');
-    map[name] = content;
-  }
-  return map;
+const partials = {};
+for (const file of fs.readdirSync(PARTIALS)) {
+  if (file.endsWith('.html')) partials[file.slice(0, -5)] = read(path.join(PARTIALS, file)).trimEnd();
 }
 
-function syncFile(rel, partials) {
-  const fullPath = path.join(ROOT, rel);
-  if (!fs.existsSync(fullPath)) {
-    console.log('  (skip missing) ' + rel);
-    return;
-  }
-  const original = fs.readFileSync(fullPath, 'utf8');
-  let updated = original;
-  let touched = false;
-  for (const name of Object.keys(partials)) {
-    const re = new RegExp(
-      '([ \\t]*)<!--\\s*@partial:' + name + '\\s*-->[\\s\\S]*?<!--\\s*@end\\s*-->',
-      'g'
-    );
-    updated = updated.replace(re, function (_match, indent) {
-      touched = true;
-      const body = partials[name].split('\n').map(function (line, i) {
-        if (i === 0) return line;
-        return line.length ? indent + line : '';
-      }).join('\n');
-      return indent + '<!-- @partial:' + name + ' -->\n'
-        + indent + body + '\n'
-        + indent + '<!-- @end -->';
-    });
-  }
-  if (updated !== original) {
-    fs.writeFileSync(fullPath, updated);
-    console.log('  synced ' + rel);
-  } else if (touched) {
-    console.log('  (unchanged) ' + rel);
-  } else {
-    console.log('  (no markers) ' + rel);
-  }
+function pages(dir) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) return /^(\.|_partials$|node_modules$)/.test(e.name) ? [] : pages(full);
+    return e.name.endsWith('.html') && read(full).includes('<!-- @partial:') ? [full] : [];
+  });
 }
 
-(function main() {
-  const partials = loadPartials();
-  const names = Object.keys(partials);
-  if (!names.length) {
-    console.error('No partials found in ' + PARTIALS_DIR);
-    process.exit(1);
-  }
-  console.log('Loaded partials: ' + names.join(', '));
-  for (const rel of TARGETS) syncFile(rel, partials);
-})();
+function render(name, rel) {
+  const [section, ...rest] = rel.replace('_admin/templates', 'writing/new').split('/');
+  return partials[name].split('\n')
+    .filter((line) => !line.includes('data-only=') || line.includes(`data-only="${section}"`))
+    .join('\n')
+    .replace(` data-only="${section}"`, '')
+    .replace(`href="/${section}/" class="nav-link"`, `$& aria-current="${rest.length === 1 ? 'page' : 'true'}"`);
+}
+
+let changed = 0;
+const all = pages(ROOT);
+for (const file of all) {
+  const rel = path.relative(ROOT, file).split(path.sep).join('/');
+  const before = read(file);
+  const after = before.replace(/([ \t]*)<!-- @partial:([\w-]+) -->[\s\S]*?<!-- @end -->/g, (_, indent, name) => {
+    if (!partials[name]) throw new Error(`${rel} asks for _partials/${name}.html, which does not exist`);
+    const body = render(name, rel).split('\n').map((line) => (line ? indent + line : '')).join('\n');
+    return `${indent}<!-- @partial:${name} -->\n${body}\n${indent}<!-- @end -->`;
+  });
+  if (after !== before) { fs.writeFileSync(file, after); changed++; console.log('  synced ' + rel); }
+}
+console.log(`${all.length} pages checked, ${changed} updated, from ${Object.keys(partials).join(', ')}`);

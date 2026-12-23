@@ -1,22 +1,5 @@
 /* Word Counter Styles */
 
-.wc-header {
-  padding-block: var(--space-8) var(--space-6);
-}
-
-.wc-header h1 {
-  font-size: var(--text-2xl);
-  font-weight: 300;
-  letter-spacing: 0.04em;
-}
-
-.wc-header p {
-  font-family: var(--font-label);
-  font-size: var(--text-sm);
-  color: var(--color-text-muted);
-  margin-top: var(--space-2);
-}
-
 /* ============================================================
    STATS BAR
    ============================================================ */
@@ -54,7 +37,6 @@
   font-family: var(--font-label);
   font-size: var(--text-xs);
   color: var(--color-text-faint);
-  letter-spacing: 0.06em;
   text-transform: lowercase;
 }
 

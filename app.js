@@ -12,7 +12,7 @@
   let theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 
   root.setAttribute('data-theme', theme);
-  updateToggleIcon();
+  nameToggle();
 
   toggle && toggle.addEventListener('click', function () {
     // Trigger spin animation
@@ -27,7 +27,7 @@
       root.setAttribute('data-theme', theme);
     });
     try { localStorage.setItem('theme', theme); } catch(e) {}
-    updateToggleIcon();
+    nameToggle();
 
     // Clean up animation class
     setTimeout(function () { toggle.classList.remove('toggling'); }, 500);
@@ -47,14 +47,8 @@
     });
   }
 
-  function updateToggleIcon() {
-    if (!toggle) return;
-    toggle.setAttribute('aria-label', 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' mode');
-    if (theme === 'dark') {
-      toggle.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>';
-    } else {
-      toggle.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
-    }
+  function nameToggle() {
+    if (toggle) toggle.setAttribute('aria-label', 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' mode');
   }
 })();
 
