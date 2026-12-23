@@ -98,8 +98,7 @@ h1, h2, h3, h4, h5, h6 { text-wrap: balance; line-height: 1.15; }
 p, li, figcaption { text-wrap: pretty; max-width: 72ch; }
 
 ::selection {
-  background: rgba(91, 59, 64, 0.25); /* fallback for browsers without oklch */
-  background: oklch(from var(--color-accent) l c h / 0.25);
+  background: color-mix(in srgb, var(--color-accent) 25%, transparent);
   color: var(--color-text);
 }
 

@@ -49,22 +49,9 @@
 }
 
 .post-item {
-  position: relative;
   padding-block: var(--space-6);
+  border-top: 1px solid var(--color-divider);
 }
-
-.post-item::before,
-.post-item:last-child::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--hairline);
-}
-
-.post-item::before { top: 0; }
-.post-item:last-child::after { bottom: 0; }
 
 /* Stacked archive row: title, excerpt, then date */
 .post-link {

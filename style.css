@@ -33,9 +33,6 @@
   --font-display: 'Crimson Pro', 'Georgia', serif;
   --font-label: 'Satoshi', 'Helvetica Neue', sans-serif;
 
-  /* Hairline rules that fade at the edges */
-  --hairline: linear-gradient(to right, transparent, var(--color-divider) 8%, var(--color-divider) 92%, transparent);
-
   /* Transitions */
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --transition-interactive: 180ms cubic-bezier(0.16, 1, 0.3, 1);
@@ -44,21 +41,22 @@
 /* --- Light Mode (default) --- */
 :root, [data-theme="light"] {
   /* washi paper, sumi ink, one clay accent */
-  --color-bg:          #f3efe7;
+  color-scheme: light;
+  --color-bg:          #eeeae2;
   --color-surface:     #ebe5d9;
   --color-text:        #23201b;
   --color-text-muted:  #6a645a;
-  --color-text-faint:  #716a5f; /* 4.7:1 on the page color, passes WCAG AA */
+  --color-text-faint:  #6d665b; /* 4.7:1 on the page, 4.5:1 on --color-surface: passes WCAG AA */
   --color-accent:      #8c4f35;
   --color-link:        #8c4f35;
   --color-border:      #d6cebf;
-  --color-divider:     #e2dacd;
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.04 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --color-divider:     #d9d2c5;
 }
 
 /* --- Dark Mode --- */
 [data-theme="dark"] {
-  --color-bg:          #171513;
+  color-scheme: dark;
+  --color-bg:          #1c1a18;
   --color-surface:     #201d19;
   --color-text:        #ddd6ca;
   --color-text-muted:  #9d9588;
@@ -66,13 +64,13 @@
   --color-accent:      #cf9573;
   --color-link:        #cf9573;
   --color-border:      #3a352f;
-  --color-divider:     #2b2723;
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --color-divider:     #34302b;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
-    --color-bg:          #171513;
+    color-scheme: dark;
+    --color-bg:          #1c1a18;
     --color-surface:     #201d19;
     --color-text:        #ddd6ca;
     --color-text-muted:  #9d9588;
@@ -80,8 +78,7 @@
     --color-accent:      #cf9573;
     --color-link:        #cf9573;
     --color-border:      #3a352f;
-    --color-divider:     #2b2723;
-  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.045 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --color-divider:     #34302b;
   }
 }
 
@@ -93,7 +90,6 @@ body {
   font-family: var(--font-body);
   font-size: var(--text-base);
   line-height: 1.7;
-  background-image: var(--grain);
 }
 
 .site-wrapper {
@@ -319,7 +315,6 @@ svg.logo-wordmark {
    ============================================================ */
 
 .section-row {
-  position: relative;
   display: grid;
   gap: var(--space-6);
   padding-block: var(--space-8);
@@ -347,18 +342,6 @@ svg.logo-wordmark {
   color: var(--color-text-muted);
 }
 
-/* a hairline that fades at both ends opens each section and the footer */
-.section-row::before,
-.site-footer::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--hairline);
-}
-
 /* ============================================================
    PHOTOGRAPHS — shared by the home page and the gallery
    ============================================================ */
@@ -367,7 +350,7 @@ svg.logo-wordmark {
   position: relative;
   overflow: hidden;
   aspect-ratio: 3 / 2;
-  background: var(--color-surface);
+  background: var(--tone, var(--color-surface)); /* shows until the photo arrives */
   cursor: pointer;
 }
 
@@ -547,13 +530,13 @@ svg.logo-wordmark {
    ============================================================ */
 
 .site-footer {
-  position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-4) var(--space-8);
   padding-block: var(--space-12) var(--space-16);
   margin-top: var(--space-12);
+  border-top: 1px solid var(--color-divider);
   font-family: var(--font-label);
   font-size: var(--text-xs);
   color: var(--color-text-faint);

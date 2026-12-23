@@ -25,25 +25,12 @@
 }
 
 .quote {
-  position: relative;
-  padding-block: var(--space-8);
   display: grid;
   gap: var(--space-4);
   max-width: 62ch;
+  padding-block: var(--space-8);
+  border-top: 1px solid var(--color-divider);
 }
-
-.quote::before,
-.quote:last-child::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: var(--hairline);
-}
-
-.quote::before { top: 0; }
-.quote:last-child::after { bottom: 0; }
 
 .quote p {
   font-size: var(--text-xl);
