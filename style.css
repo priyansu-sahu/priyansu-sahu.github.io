@@ -134,6 +134,7 @@ body {
 
 .header-nav {
   display: flex;
+  flex-wrap: wrap; /* only when someone has set their text very large */
   align-items: center;
   gap: var(--space-5);
 }
@@ -388,6 +389,7 @@ body {
 
 .contact-email {
   display: inline-block;
+  overflow-wrap: anywhere;
   padding-bottom: var(--space-1);
   border-bottom: 1px solid var(--color-divider);
 }

@@ -9,8 +9,8 @@
   if (!viewer || !items.length) return;
 
   const stage    = document.getElementById('lightbox-stage');
-  const image    = document.getElementById('lightbox-img');
-  const imageHi  = document.getElementById('lightbox-img-hi');
+  const image    = stage.appendChild(new Image()); // the file the page already has
+  const imageHi  = stage.appendChild(new Image()); // the larger one, over it
   const caption  = document.getElementById('lightbox-caption');
   const counter  = document.getElementById('lightbox-counter');
   const announce = document.getElementById('lightbox-announce');
@@ -18,6 +18,9 @@
   const zoomBtn  = viewer.querySelector('.lightbox-zoom');
   const prevBtn  = viewer.querySelector('.lightbox-prev');
   const nextBtn  = viewer.querySelector('.lightbox-next');
+
+  imageHi.alt = '';
+  imageHi.className = 'lightbox-img-hi';
 
   // everything the viewer covers; it is made inert while a photo is open
   const page = Array.from(document.body.children).filter(function (el) {
