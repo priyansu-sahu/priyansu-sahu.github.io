@@ -28,7 +28,7 @@
   const FADE = 300; // ms, as in viewer.css
 
   let current = -1;     // index of the open photo, -1 while closed
-  let opened = null;    // the photo this visit started from
+  let opened = null;    // the photo that was clicked to get here, if one was
   let closeTimer = 0;
 
   function captionOf(item) { return item.querySelector('.gallery-caption'); }
@@ -175,7 +175,7 @@
     nextBtn.setAttribute('aria-disabled', String(at >= list.length - 1));
 
     if (opening) {
-      opened = item;
+      opened = null;
       // hiding the scrollbar would shift the page, so hold its place
       document.body.style.paddingRight = window.innerWidth - document.documentElement.clientWidth + 'px';
       document.body.classList.add('viewer-open');
@@ -197,7 +197,9 @@
   function step(by) {
     const list = visibleItems();
     const next = list[list.indexOf(items[current]) + by];
-    if (next) open(next);
+    if (!next) return;
+    open(next);
+    rename(next);
   }
 
   function close() {
@@ -226,15 +228,58 @@
     }, FADE);
   }
 
+  // ---- addresses -------------------------------------------------------
+  // An open photo has an address, such as /gallery/#R0003237. Opening one adds a
+  // single step to the history and stepping only renames it, so Back always
+  // closes the viewer and never leaves the page.
+  function address(item) { return '#' + item.dataset.large.match(/([\w-]+)-lg\./)[1]; }
+  function addressed() {
+    return items.find(function (item) { return address(item) === location.hash; });
+  }
+
+  function visit(item) {
+    // the viewer puts the page back in place itself, so the browser must not
+    history.scrollRestoration = 'manual';
+    history.pushState({ viewer: true }, '', address(item));
+    open(item);
+    opened = item;
+  }
+
+  // Renamed once stepping settles: Safari refuses a page that does it too often,
+  // and holding an arrow key would.
+  let renaming = 0;
+  function rename(item) {
+    clearTimeout(renaming);
+    renaming = setTimeout(function () { history.replaceState(history.state, '', address(item)); }, 200);
+  }
+
+  let leaving = false; // a double click on Close must not go back twice
+  function leave() {
+    if (current === -1 || leaving) return;
+    clearTimeout(renaming);
+    if (history.state && history.state.viewer) { leaving = true; history.back(); return; }
+    // arrived on a shared link: there is nothing to go back to
+    history.replaceState(null, '', location.pathname + location.search);
+    close();
+  }
+
+  window.addEventListener('popstate', function () {
+    clearTimeout(renaming);
+    leaving = false;
+    const item = addressed();
+    if (item) open(item);
+    else { close(); history.scrollRestoration = 'auto'; }
+  });
+
   // ---- the photos on the page act as buttons ---------------------------
   items.forEach(function (item) {
     item.tabIndex = 0;
     item.setAttribute('role', 'button');
     // what is written, then what is in the picture
     item.setAttribute('aria-label', captionOf(item).textContent.trim() + ': ' + item.querySelector('img').alt);
-    item.addEventListener('click', function () { open(item); });
+    item.addEventListener('click', function () { visit(item); });
     item.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(item); }
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); visit(item); }
     });
   });
 
@@ -249,9 +294,9 @@
   viewer.addEventListener('click', function (e) {
     if (current === -1 || ignoreClick) return;
     if (stage.contains(e.target)) toggleZoom(e.clientX, e.clientY);
-    else if (e.target === viewer) close();
+    else if (e.target === viewer) leave();
   });
-  closeBtn.addEventListener('click', close);
+  closeBtn.addEventListener('click', leave);
   zoomBtn.addEventListener('click', function () { toggleZoom(); });
   prevBtn.addEventListener('click', function () { step(-1); });
   nextBtn.addEventListener('click', function () { step(1); });
@@ -325,7 +370,7 @@
   document.addEventListener('keydown', function (e) {
     if (current === -1 || e.altKey || e.ctrlKey || e.metaKey) return;
     const arrow = ARROWS[e.key];
-    if (e.key === 'Escape') { if (scale > 1) resetZoom(true); else close(); }
+    if (e.key === 'Escape') { if (scale > 1) resetZoom(true); else leave(); }
     else if (arrow && scale > 1) panBy(arrow[0] * window.innerWidth * 0.2, arrow[1] * window.innerHeight * 0.2);
     else if (e.key === 'ArrowLeft') step(-1);
     else if (e.key === 'ArrowRight') step(1);
@@ -346,4 +391,8 @@
   window.addEventListener('resize', function () {
     if (scale > 1) { clampPan(); applyTransform(false); }
   });
+
+  // a shared link opens straight onto its photo
+  const shared = addressed();
+  if (shared) open(shared);
 })();
