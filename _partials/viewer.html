@@ -1,28 +1,28 @@
-<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image viewer" inert>
-  <button class="lightbox-close" aria-label="Close image viewer">
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+<div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" inert>
+  <button class="lightbox-close" aria-label="Close">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
       <path d="M18 6 6 18M6 6l12 12"/>
     </svg>
   </button>
   <button class="lightbox-zoom" aria-label="Zoom in" aria-pressed="false">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
       <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/>
     </svg>
   </button>
-  <button class="lightbox-prev" id="lightbox-prev" aria-label="Previous image">
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+  <button class="lightbox-prev" aria-label="Previous photo">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
       <path d="M15 18l-6-6 6-6"/>
     </svg>
   </button>
   <div class="lightbox-stage" id="lightbox-stage">
-    <img src="" alt="Full size photograph" id="lightbox-img">
-    <img alt="" aria-hidden="true" class="lightbox-img-hi" id="lightbox-img-hi">
+    <img alt="" id="lightbox-img">
+    <img alt="" class="lightbox-img-hi" id="lightbox-img-hi">
   </div>
   <div class="lightbox-caption" id="lightbox-caption"></div>
-  <div class="lightbox-exif" id="lightbox-exif"></div>
   <div class="lightbox-counter" id="lightbox-counter"></div>
-  <button class="lightbox-next" id="lightbox-next" aria-label="Next image">
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+  <p class="sr-only" id="lightbox-announce" role="status"></p>
+  <button class="lightbox-next" aria-label="Next photo">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
       <path d="M9 18l6-6-6-6"/>
     </svg>
   </button>

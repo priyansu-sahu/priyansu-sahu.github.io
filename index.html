@@ -32,6 +32,7 @@
 
   <link rel="stylesheet" href="./base.css">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./viewer.css">
 
   <!-- Inline critical: prevent flash of unstyled content -->
   <!-- @partial:theme-bootstrap -->
@@ -93,38 +94,38 @@
       <section class="section-row" id="gallery">
         <div class="gallery-grid gallery-grid--banner">
 
-          <figure class="gallery-item" data-lightbox data-large="./assets/R0001320-lg.webp" style="--ar:1.5000;--tone:#7d7c77">
+          <div class="gallery-item" data-lightbox data-large="./assets/R0001320-lg.webp" style="--ar:1.5000;--tone:#7d7c77">
             <picture>
               <source srcset="./assets/R0001320.webp" type="image/webp">
               <img src="./assets/R0001320.jpg" alt="osaka streets" loading="eager" fetchpriority="high" decoding="sync" width="1620" height="1080">
             </picture>
-            <figcaption class="gallery-caption">street murals<span class="gallery-caption-loc">, osaka</span></figcaption>
-          </figure>
+            <div class="gallery-caption">street murals<span class="gallery-caption-loc">, osaka</span></div>
+          </div>
 
           <div class="gallery-duo">
-            <figure class="gallery-item" data-lightbox data-large="./assets/R0001444-lg.webp" style="--ar:1.4995;--tone:#796355">
+            <div class="gallery-item" data-lightbox data-large="./assets/R0001444-lg.webp" style="--ar:1.4995;--tone:#796355">
               <picture>
                 <source srcset="./assets/R0001444.webp" type="image/webp">
                 <img src="./assets/R0001444.jpg" alt="wooden shrine hall with a bronze basin" loading="lazy" decoding="async" width="1600" height="1067">
               </picture>
-              <figcaption class="gallery-caption">shrine hall<span class="gallery-caption-loc">, tokyo</span></figcaption>
-            </figure>
+              <div class="gallery-caption">shrine hall<span class="gallery-caption-loc">, tokyo</span></div>
+            </div>
 
-            <figure class="gallery-item" data-lightbox data-large="./assets/R0000996-lg.webp" style="--ar:1.4995;--tone:#5c4b38">
+            <div class="gallery-item" data-lightbox data-large="./assets/R0000996-lg.webp" style="--ar:1.4995;--tone:#5c4b38">
               <picture>
                 <source srcset="./assets/R0000996.webp" type="image/webp">
                 <img src="./assets/R0000996.jpg" alt="ginger cat asleep in a cat caf&eacute;" loading="lazy" decoding="async" width="1600" height="1067">
               </picture>
-              <figcaption class="gallery-caption">cat caf&eacute;<span class="gallery-caption-loc">, kyoto</span></figcaption>
-            </figure>
+              <div class="gallery-caption">cat caf&eacute;<span class="gallery-caption-loc">, kyoto</span></div>
+            </div>
 
-            <figure class="gallery-item" data-lightbox data-large="./assets/R0001193-lg.webp" style="--ar:0.6669;--tone:#7c7c7d">
+            <div class="gallery-item" data-lightbox data-large="./assets/R0001193-lg.webp" style="--ar:0.6669;--tone:#7c7c7d">
               <picture>
                 <source srcset="./assets/R0001193.webp" type="image/webp">
                 <img src="./assets/R0001193.jpg" alt="river boat landing at arashiyama" loading="lazy" decoding="async" width="1067" height="1600">
               </picture>
-              <figcaption class="gallery-caption">boat landing<span class="gallery-caption-loc">, kyoto</span></figcaption>
-            </figure>
+              <div class="gallery-caption">boat landing<span class="gallery-caption-loc">, kyoto</span></div>
+            </div>
           </div>
 
           <a href="./gallery/" class="see-more-link">see more photos &rarr;</a>
@@ -162,31 +163,31 @@
   </div>
 
   <!-- @partial:viewer -->
-  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image viewer" inert>
-    <button class="lightbox-close" aria-label="Close image viewer">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" inert>
+    <button class="lightbox-close" aria-label="Close">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
         <path d="M18 6 6 18M6 6l12 12"/>
       </svg>
     </button>
     <button class="lightbox-zoom" aria-label="Zoom in" aria-pressed="false">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
         <circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/>
       </svg>
     </button>
-    <button class="lightbox-prev" id="lightbox-prev" aria-label="Previous image">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+    <button class="lightbox-prev" aria-label="Previous photo">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
         <path d="M15 18l-6-6 6-6"/>
       </svg>
     </button>
     <div class="lightbox-stage" id="lightbox-stage">
-      <img src="" alt="Full size photograph" id="lightbox-img">
-      <img alt="" aria-hidden="true" class="lightbox-img-hi" id="lightbox-img-hi">
+      <img alt="" id="lightbox-img">
+      <img alt="" class="lightbox-img-hi" id="lightbox-img-hi">
     </div>
     <div class="lightbox-caption" id="lightbox-caption"></div>
-    <div class="lightbox-exif" id="lightbox-exif"></div>
     <div class="lightbox-counter" id="lightbox-counter"></div>
-    <button class="lightbox-next" id="lightbox-next" aria-label="Next image">
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+    <p class="sr-only" id="lightbox-announce" role="status"></p>
+    <button class="lightbox-next" aria-label="Next photo">
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
         <path d="M9 18l6-6-6-6"/>
       </svg>
     </button>
@@ -194,5 +195,6 @@
   <!-- @end -->
 
   <script src="./app.js" defer></script>
+  <script src="./viewer.js" defer></script>
 </body>
 </html>

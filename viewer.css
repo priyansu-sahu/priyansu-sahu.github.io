@@ -1,0 +1,193 @@
+/* ============================================================
+   PHOTO VIEWER: one photo, as large as the window allows, on a solid ground
+   Loaded by the pages that have photos to open. Script: viewer.js.
+   ============================================================ */
+
+body.viewer-open {
+  overflow: hidden;
+}
+
+/* Dark in both themes, so it carries its own colours. */
+.lightbox {
+  --ground: #131211;
+  --words: #e6e2da;
+  --quiet: #a9a49a;
+  --ring: #f0ede6;
+  --window: 100vh;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  /* the photo, then its caption and the counter side by side, centred together */
+  grid-template-columns: 1fr minmax(0, max-content) max-content 1fr;
+  align-content: center;
+  justify-items: center;
+  column-gap: var(--space-5);
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--words);
+  cursor: zoom-out;
+  touch-action: none;
+  opacity: 0;
+  /* visibility keeps the closed viewer out of the tab order. Closing delays the
+     flip until the fade finishes; opening flips at once, so the close button
+     can take focus on the first frame. */
+  visibility: hidden;
+  transition: opacity 300ms var(--ease-out), visibility 0s linear 300ms;
+}
+
+@supports (height: 100dvh) {
+  .lightbox { --window: 100dvh; }
+}
+
+.lightbox.active {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 300ms var(--ease-out), visibility 0s linear 0s;
+}
+
+/* Under reduced motion the page-wide 0.01ms transition (base.css) would turn
+   that 0s flip into a real transition and keep the first frame hidden. */
+@media (prefers-reduced-motion: reduce) {
+  .lightbox.active { transition: none !important; }
+}
+
+/* ---- the photo -------------------------------------------------------
+   The frame is sized from the photo's own shape (--ar, set by viewer.js), not
+   from whichever file is loaded, so it never moves when a larger file arrives.
+   What is held back is room for the arrows at the sides and one line of words. */
+.lightbox-stage {
+  grid-area: 1 / 1 / 2 / -1;
+  position: relative;
+  z-index: 1;
+  width: min(100vw - 7rem, (var(--window) - 4.5rem) * var(--ar));
+  aspect-ratio: var(--ar);
+  background: var(--tone);
+  cursor: zoom-in;
+  user-select: none;
+  touch-action: none;
+}
+
+.lightbox-stage img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* the larger file fades in over the one already there */
+.lightbox-img-hi { opacity: 0; transition: opacity 320ms var(--ease-out); }
+.lightbox-img-hi.is-hi { opacity: 1; }
+
+/* ---- words ------------------------------------------------------------ */
+.lightbox-caption,
+.lightbox-counter {
+  grid-row: 2;
+  margin-top: var(--space-3);
+  line-height: 1.35;
+}
+
+.lightbox-caption { grid-column: 2; font-size: 1.0625rem; }
+.lightbox-caption .gallery-caption-loc { color: var(--quiet); }
+.lightbox-counter { grid-column: 3; font-family: var(--font-label); font-size: var(--text-xs); line-height: 1.6; color: var(--quiet); }
+
+/* ---- buttons ---------------------------------------------------------- */
+.lightbox button {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3rem;
+  height: 3rem;
+  color: var(--quiet);
+  border-radius: 50%;
+}
+
+.lightbox button:hover,
+.lightbox-zoom[aria-pressed="true"] { color: #fff; }
+
+.lightbox-close { top: 1rem; right: 0.875rem; }
+.lightbox-zoom  { top: 4rem; right: 0.875rem; }
+
+/* Previous and next are strips down both sides, so a near miss still turns the
+   page. They lie under the photo, and the arrow is drawn at the outer edge. */
+.lightbox button.lightbox-prev,
+.lightbox button.lightbox-next {
+  top: 0;
+  bottom: 0;
+  z-index: 0;
+  width: 8rem;
+  height: auto;
+  padding-inline: 1.375rem;
+  border-radius: 0;
+}
+
+.lightbox-prev { left: 0; }
+.lightbox-next { right: 0; }
+.lightbox button.lightbox-prev { justify-content: flex-start; }
+.lightbox button.lightbox-next { justify-content: flex-end; }
+
+.lightbox button[aria-disabled="true"] { opacity: 0.25; cursor: default; }
+
+/* the page's focus ring would sit at 1.9:1 on this ground */
+.lightbox :focus-visible { outline-color: var(--ring); }
+/* on a strip, the ring goes round the arrow */
+.lightbox-prev:focus-visible,
+.lightbox-next:focus-visible { outline: none; }
+.lightbox-prev:focus-visible svg,
+.lightbox-next:focus-visible svg { outline: 2px solid var(--ring); outline-offset: 10px; border-radius: 2px; }
+
+/* ---- zoomed: the photo takes the window, so the words and arrows step aside
+   and the two buttons left get a ground of their own ---------------------- */
+.is-zoomed .lightbox-stage { cursor: grab; }
+.is-zoomed .lightbox-stage.is-panning { cursor: grabbing; transition: none !important; }
+
+.is-zoomed .lightbox-caption,
+.is-zoomed .lightbox-counter,
+.is-zoomed .lightbox-prev,
+.is-zoomed .lightbox-next { visibility: hidden; }
+
+.is-zoomed .lightbox-close,
+.is-zoomed .lightbox-zoom { background: rgba(20, 17, 14, 0.62); color: var(--ring); }
+
+/* ---- upright phones and tablets: the photo spans the screen, and the arrows
+   sit in the bottom corners with the counter between them ----------------- */
+@media (max-width: 1023px) and (orientation: portrait) {
+  .lightbox { grid-template-columns: 1fr; padding-block: 3.25rem 3.75rem; }
+  .lightbox-stage { width: min(100vw, (var(--window) - 9rem) * var(--ar)); }
+  .lightbox-caption { grid-column: 1; margin-top: var(--space-2); padding-inline: var(--space-4); text-align: center; }
+  .lightbox-counter { position: absolute; inset: auto 0 0.5rem; margin: 0; line-height: 3rem; text-align: center; pointer-events: none; }
+
+  .lightbox-close { top: 0.25rem; right: 0.5rem; }
+  .lightbox-zoom  { top: 0.25rem; right: 3.5rem; }
+
+  .lightbox button.lightbox-prev,
+  .lightbox button.lightbox-next { top: auto; bottom: 0.5rem; z-index: 2; width: 3rem; height: 3rem; padding: 0; justify-content: center; }
+  .lightbox-prev { left: 0.5rem; }
+  .lightbox-next { right: 0.5rem; }
+}
+
+/* ---- phones held sideways: the photo takes the full height, and everything
+   else moves into the side margins ---------------------------------------- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .lightbox-stage { width: min(100vw - 7.5rem, var(--window) * var(--ar)); }
+  .lightbox-caption,
+  .lightbox-counter { grid-area: auto; position: absolute; bottom: 0.75rem; margin: 0; }
+  .lightbox-caption { left: 0.75rem; max-width: 7rem; }
+  .lightbox-counter { right: 0.75rem; }
+
+  .lightbox-close { top: 0.5rem; right: 0.375rem; }
+  .lightbox-zoom  { top: 3.5rem; right: 0.375rem; }
+
+  .lightbox button.lightbox-prev,
+  .lightbox button.lightbox-next { top: calc(50% - 1.5rem); bottom: auto; width: 3rem; height: 3rem; padding: 0; justify-content: center; }
+  .lightbox-prev { left: 0.375rem; }
+  .lightbox-next { right: 0.375rem; }
+}
+
+/* on the shortest of these the margins are too narrow for words */
+@media (max-height: 500px) and (orientation: landscape) and (max-aspect-ratio: 21/10) {
+  .lightbox-caption { display: none; }
+}
