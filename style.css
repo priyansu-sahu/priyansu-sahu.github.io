@@ -333,49 +333,6 @@ body {
   color: var(--color-text-faint);
 }
 
-/* the home intro sits flush with the logo */
-.home-page .hero {
-  padding-block: var(--space-10);
-}
-
-@media (min-width: 768px) {
-  .home-page .hero {
-    grid-template-columns: 1fr;
-    padding-block: var(--space-12);
-  }
-}
-
-/* ============================================================
-   HOME SECTIONS — photographs, then contact, under one label style
-   ============================================================ */
-
-.section-row {
-  display: grid;
-  gap: var(--space-6);
-  padding-block: var(--space-8);
-}
-
-@media (min-width: 768px) {
-  .section-row {
-    grid-template-columns: 1fr;
-    gap: var(--space-5);
-    padding-block: var(--space-10);
-  }
-}
-
-.home-page #gallery {
-  grid-template-columns: 1fr;
-  padding-top: var(--space-8);
-}
-
-.section-label {
-  font-family: var(--font-label);
-  font-size: var(--text-xs);
-  font-weight: 700;
-  text-transform: lowercase;
-  color: var(--color-text-muted);
-}
-
 /* ============================================================
    PHOTOGRAPHS — shared by the home page, the gallery and the 404 page
    Each photo carries its proportions (--ar, width over height) and its
@@ -411,110 +368,100 @@ body {
 }
 
 /* ============================================================
-   HOME PHOTOGRAPHS — a lead image over three supporting ones
+   HOME — a line, four photographs, then where to go from here
    ============================================================ */
 
-.gallery-grid--banner > .gallery-item {
-  margin-bottom: var(--space-8);
+.home-photos,
+.home-trio,
+.home-end {
+  --gap: var(--space-8);
+  --caption: var(--space-8); /* one caption with the space above it: see .gallery-caption */
+  display: grid;
+  gap: var(--gap);
 }
 
-.gallery-duo {
-  --duo-gap: var(--space-8);
-  display: grid;
-  gap: var(--duo-gap);
-  margin-bottom: var(--space-8);
+.home-end {
+  margin-top: var(--space-12);
 }
 
 @media (min-width: 768px) {
-  .gallery-duo {
-    /* The left column is sized so two stacked 3:2 frames plus the gap between
-       them are exactly as tall as the 2:3 frame on the right, at any width. */
-    grid-template-columns: calc((100% - var(--duo-gap) * 5 / 3) * 9 / 17) 1fr;
+  /* Two 3:2 photos, the gap between them and one caption are exactly as tall as
+     the 2:3 photo beside them, at any width. The end of the page keeps the same
+     two columns. */
+  .home-trio,
+  .home-end {
+    grid-template-columns: calc((100% - var(--gap) * 5 / 3 - var(--caption) * 2 / 3) * 9 / 17) 1fr;
     align-items: start;
   }
-  /* left col: shrine hall stacked over cat cafe; right: boat landing spans both rows */
-  .gallery-duo > .gallery-item:nth-child(1) { grid-area: 1 / 1; }
-  .gallery-duo > .gallery-item:nth-child(2) { grid-area: 2 / 1; }
-  .gallery-duo > .gallery-item:nth-child(3) { grid-area: 1 / 2 / 3 / 3; }
-}
 
-@media (min-width: 1024px) {
-  .gallery-grid--banner > .gallery-item {
-    margin-bottom: var(--space-10);
+  .home-trio > :last-child {
+    grid-area: 1 / 2 / 3 / 3;
   }
-  .gallery-duo {
-    --duo-gap: var(--space-10);
-    margin-bottom: var(--space-10);
+
+  .home-end {
+    align-items: first baseline;
   }
 }
 
-/* ============================================================
-   SEE MORE LINK
-   ============================================================ */
-
-.see-more-link {
-  display: inline-block;
-  margin-block: var(--space-2);
-  font-family: var(--font-label);
-  font-size: var(--text-xs);
-  font-weight: 500;
-  text-transform: lowercase;
-  text-decoration: none;
-  color: var(--color-text-muted);
-  transition: color var(--transition-interactive);
-}
-
-.see-more-link:hover {
+/* the two things to do on this page are set alike */
+.see-more-link,
+.contact-email {
+  font-size: 1.5rem;
+  line-height: 1.25;
   color: var(--color-text);
+  text-decoration: none;
+  transition: color var(--transition-interactive), border-color var(--transition-interactive);
 }
 
-/* ============================================================
-   CONTACT — Anecdote-style minimal form
-   ============================================================ */
-
-.contact-content {
-  max-width: 480px;
-}
-
-.contact-content p {
-  color: var(--color-text-muted);
-  margin-bottom: var(--space-8);
-  line-height: 1.8;
+.see-more-link:hover,
+.contact-email:hover {
+  color: var(--color-accent);
 }
 
 .contact-email {
-  font-size: var(--text-lg);
-  color: var(--color-text);
-  text-decoration: none;
-  border-bottom: 1px solid var(--color-divider);
+  display: inline-block;
   padding-bottom: var(--space-1);
-  transition: border-color 300ms var(--ease-out), color 300ms var(--ease-out);
+  border-bottom: 1px solid var(--color-divider);
 }
 
 .contact-email:hover {
   border-color: var(--color-accent);
-  color: var(--color-accent);
 }
 
-.contact-links {
-  display: flex;
-  gap: var(--space-6);
-  margin-top: var(--space-6);
-}
-
-.contact-links a {
+.home-note,
+#contact h2,
+.contact-link {
   font-family: var(--font-label);
   font-size: var(--text-xs);
-  font-weight: 500;
   color: var(--color-text-muted);
-  text-decoration: none;
-  transition: color var(--transition-interactive);
 }
 
-.contact-links a:hover {
+.home-note {
+  margin-top: var(--space-2);
+}
+
+#contact h2 {
+  font-weight: 500;
+}
+
+#contact p {
+  max-width: 30rem;
+  margin-block: var(--space-2) var(--space-5);
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+.contact-link {
+  display: block;
+  width: fit-content;
+  margin-top: var(--space-4);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.contact-link:hover {
   color: var(--color-text);
 }
-
 
 /* ============================================================
    FOOTER
