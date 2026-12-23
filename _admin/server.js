@@ -67,7 +67,7 @@ function addQuote({ text, author }) {
   tail = tail.replace(/([ \t]*)<\/ul>/, (m, ind) => {
     done = true;
     const ii = ind + '  ';
-    const L = [`${ii}<li class="quote reveal">`, `${ii}  <p>${p}</p>`];
+    const L = [`${ii}<li class="quote">`, `${ii}  <p>${p}</p>`];
     if (author2) L.push(`${ii}  <cite>${typo(esc(author2))}</cite>`);
     L.push(`${ii}</li>`, ``, `${ind}</ul>`);
     return L.join(n);
@@ -128,7 +128,7 @@ function addPostIndexEntry({ slug, title, date, subtitle }) {
   if (i < 0) throw new Error('Could not find the writing index list.');
   const at = i + anchor.length;
   const L = [``, ``,
-    `        <li class="post-item reveal">`,
+    `        <li class="post-item">`,
     `          <a href="./${slug}/" class="post-link">`,
     `            <span class="post-date">${esc(date)}</span>`,
     `            <span class="post-title">${esc(title)}</span>`];
@@ -203,7 +203,7 @@ function insertGalleryItem({ stem, caption, loc, alt, w, h, ph, exif }) {
   if (i < 0) throw new Error('Could not find the gallery section.');
   const at = i + anchor.length;
   const L = [``, ``,
-    `        <div class="gallery-item reveal" data-lightbox data-large="../assets/${stem}-lg.webp" data-loc="${attr(loc)}"${ph ? ` style="background-color:${ph}"` : ''}${exif ? ` data-exif="${attr(exif)}"` : ''}>`,
+    `        <div class="gallery-item" data-lightbox data-large="../assets/${stem}-lg.webp" data-loc="${attr(loc)}"${ph ? ` style="background-color:${ph}"` : ''}${exif ? ` data-exif="${attr(exif)}"` : ''}>`,
     `          <picture><source srcset="../assets/${stem}.webp" type="image/webp"><img src="../assets/${stem}.jpg" alt="${attr(alt)}" loading="lazy" decoding="async" width="${w}" height="${h}"></picture>`,
     `          <div class="gallery-caption">${typo(esc(caption))} <span class="gallery-caption-loc">${esc(loc)}</span></div>`,
     `        </div>`];

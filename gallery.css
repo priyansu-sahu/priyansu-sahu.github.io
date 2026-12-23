@@ -52,11 +52,6 @@
   }
 }
 
-.gallery-full .reveal {
-  opacity: 1;
-  animation: none;
-}
-
 /* Justified rows (applied by JS; the grid above is the no-JS fallback).
    Row heights are computed in app.js from each photo's true aspect ratio,
    so nothing is cropped. */
