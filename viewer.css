@@ -19,7 +19,7 @@ body.viewer-open {
   z-index: 100;
   display: grid;
   /* the photo, then its caption and the counter side by side, centred together */
-  grid-template-columns: 1fr minmax(0, max-content) max-content 1fr;
+  grid-template-columns: 1fr max-content max-content 1fr;
   align-content: center;
   justify-items: center;
   column-gap: var(--space-5);
@@ -76,6 +76,9 @@ body.viewer-open {
   pointer-events: none;
 }
 
+.lightbox-stage.is-missing { background: none; }
+.lightbox-stage.is-missing img { padding: var(--space-4); line-height: 1.5; color: var(--words); }
+
 /* the larger file fades in over the one already there */
 .lightbox-img-hi { opacity: 0; transition: opacity 320ms var(--ease-out); }
 .lightbox-img-hi.is-hi { opacity: 1; }
@@ -88,7 +91,7 @@ body.viewer-open {
   line-height: 1.35;
 }
 
-.lightbox-caption { grid-column: 2; font-size: 1.0625rem; }
+.lightbox-caption { grid-column: 2; max-width: 70vw; font-size: 1.0625rem; }
 .lightbox-caption .gallery-caption-loc { color: var(--quiet); }
 .lightbox-counter { grid-column: 3; font-family: var(--font-label); font-size: var(--text-xs); line-height: 1.6; color: var(--quiet); }
 
@@ -157,7 +160,7 @@ body.viewer-open {
 @media (max-width: 1023px) and (orientation: portrait) {
   .lightbox { grid-template-columns: 1fr; padding-block: 3.25rem 3.75rem; }
   .lightbox-stage { width: min(100vw, (var(--window) - 9rem) * var(--ar)); }
-  .lightbox-caption { grid-column: 1; margin-top: var(--space-2); padding-inline: var(--space-4); text-align: center; }
+  .lightbox-caption { grid-column: 1; max-width: 100%; margin-top: var(--space-2); padding-inline: var(--space-4); text-align: center; }
   .lightbox-counter { position: absolute; inset: auto 0 0.5rem; margin: 0; line-height: 3rem; text-align: center; pointer-events: none; }
 
   .lightbox-close { top: 0.25rem; right: 0.5rem; }

@@ -36,6 +36,9 @@
     return items.filter(function (item) { return !item.classList.contains('gallery-hidden'); });
   }
 
+  // a photo that fails to load shows its description instead
+  image.addEventListener('error', function () { stage.classList.add('is-missing'); });
+
   // ---- files -----------------------------------------------------------
   // The file already on the page shows at once. The 4000px one (data-large)
   // fades in over it when it has loaded, if it is wanted.
@@ -164,6 +167,7 @@
     // the frame takes the photo's own shape and colour before any file arrives
     stage.style.setProperty('--ar', item.style.getPropertyValue('--ar'));
     stage.style.setProperty('--tone', item.style.getPropertyValue('--tone'));
+    stage.classList.remove('is-missing');
     image.src = pageFile(item);
     image.alt = item.querySelector('img').alt;
     caption.replaceChildren.apply(caption, captionOf(item).cloneNode(true).childNodes);
@@ -183,14 +187,14 @@
       page.forEach(function (el) { el.inert = true; });
       viewer.inert = false;
       viewer.classList.add('active');
+      closeBtn.focus();
     }
     if (wantsLarge(item)) requestLarge(item);
     [list[at - 1], list[at + 1]].forEach(function (next) { // so stepping feels instant
       if (next) new Image().src = pageFile(next);
     });
 
-    requestAnimationFrame(function () {
-      if (opening) closeBtn.focus();
+    requestAnimationFrame(function () { // after the focus, so it is not talked over
       announce.textContent = caption.textContent + ', photo ' + (at + 1) + ' of ' + list.length + '. ' + image.alt;
     });
   }
@@ -239,6 +243,7 @@
   }
 
   function visit(item) {
+    if (current !== -1) return;
     // the viewer puts the page back in place itself, so the browser must not
     history.scrollRestoration = 'manual';
     history.pushState({ viewer: true }, '', address(item));
@@ -280,7 +285,9 @@
     item.setAttribute('aria-label', captionOf(item).textContent.trim() + ': ' + item.querySelector('img').alt);
     item.addEventListener('click', function () { visit(item); });
     item.addEventListener('keydown', function (e) {
-      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); visit(item); }
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      if (!e.repeat) visit(item);
     });
   });
 
@@ -371,7 +378,8 @@
   document.addEventListener('keydown', function (e) {
     if (current === -1 || e.altKey || e.ctrlKey || e.metaKey) return;
     const arrow = ARROWS[e.key];
-    if (e.key === 'Escape') { if (scale > 1) resetZoom(true); else leave(); }
+    if (e.repeat && (e.key === 'Enter' || e.key === ' ')) { /* still held down from opening */ }
+    else if (e.key === 'Escape') { if (scale > 1) resetZoom(true); else leave(); }
     else if (arrow && scale > 1) panBy(arrow[0] * window.innerWidth * 0.2, arrow[1] * window.innerHeight * 0.2);
     else if (e.key === 'ArrowLeft') step(-1);
     else if (e.key === 'ArrowRight') step(1);

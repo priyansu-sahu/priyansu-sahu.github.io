@@ -163,14 +163,16 @@
   }
 })();
 
-
-// --- Gallery photos fade in over their placeholder colour ---
-// The rows themselves are plain CSS. A photo is only hidden once this script is
-// running, so nothing stays invisible if it never does.
-document.querySelectorAll('.gallery-full img[loading="lazy"]').forEach(function (img) {
-  if (img.complete) return;
-  img.classList.add('is-loading');
-  const show = function () { img.classList.remove('is-loading'); };
-  img.addEventListener('load', show, { once: true });
-  img.addEventListener('error', show, { once: true }); // so its description can be read
+// --- Photos fade in over their placeholder colour ---
+// A photo is only hidden once this script is running, so nothing stays
+// invisible if it never does. One that fails to load shows its description.
+document.querySelectorAll('.gallery-item img').forEach(function (img) {
+  const done = function () {
+    img.classList.remove('is-loading');
+    if (!img.naturalWidth) img.closest('.gallery-item').classList.add('is-missing');
+  };
+  if (img.complete) { done(); return; }
+  if (img.loading === 'lazy') img.classList.add('is-loading');
+  img.addEventListener('load', done, { once: true });
+  img.addEventListener('error', done, { once: true });
 });

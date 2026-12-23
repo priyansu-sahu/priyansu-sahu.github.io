@@ -311,6 +311,17 @@ body {
   height: 100%;
 }
 
+/* a photo that failed to load: its description, on a quiet ground */
+.is-missing picture {
+  background: var(--color-surface);
+}
+
+.is-missing img {
+  padding: var(--space-4);
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
 /* The caption sits under the photo, never on it. The gallery is the one
    exception, on hover only: see gallery.css. */
 .gallery-caption {
