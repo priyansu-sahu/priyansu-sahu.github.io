@@ -28,6 +28,8 @@ npm run order
 
 It only moves photos, never edits or drops one. New photos that have no line yet stay at the top, and the command names them. Two upright photos side by side are allowed but reported, since they make a narrow pair.
 
+A wide photo with a row to itself is shown larger than its 1600px file on sharp screens. `npm run wide -- R0004551` makes a 2560px one from the 4000px file, and the next `npm run order` puts it to use.
+
 ## Shared parts of every page
 
 The header, the footer, the security tags and the photo viewer's markup live in `_partials/`. Edit them there, then run `npm run sync` to copy them into every page, including new posts.

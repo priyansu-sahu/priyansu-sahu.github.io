@@ -48,7 +48,8 @@
   // Worth fetching when the photo is shown clearly larger than the page's file
   // can fill. Phones never get there: they fetch it when someone zooms in.
   function wantsLarge(item) {
-    const limit = touch.matches ? 2000 : item.querySelector('img').getAttribute('width') * 1.15;
+    const has = /-2560\./.test(pageFile(item)) ? 2560 : item.querySelector('img').getAttribute('width');
+    const limit = Math.max(has * 1.15, touch.matches ? 2000 : 0);
     return stage.offsetWidth * window.devicePixelRatio > limit;
   }
 

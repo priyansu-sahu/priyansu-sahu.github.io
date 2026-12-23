@@ -13,7 +13,8 @@
     "wordmark": "node scripts/build-wordmark.js",
     "fonts": "node scripts/copy-fonts.js",
     "order": "node scripts/order-gallery.js",
-    "large": "node scripts/generate-large.js"
+    "large": "node scripts/generate-large.js",
+    "wide": "node scripts/generate-wide.js"
   },
   "devDependencies": {
     "@fontsource/caveat": "^5.0.0",
