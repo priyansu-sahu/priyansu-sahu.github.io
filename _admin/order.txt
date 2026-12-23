@@ -3,7 +3,7 @@
 # One line is one row, left to right. A photo on a line of its own stands alone and
 # runs the full width. Move the names around, then run:  npm run order
 #
-# Anything after a # is only a reminder and is ignored.
+# Anything after a # is only a reminder and is ignored, unless it is part of an address.
 # --- is the gap between two trips. A page address and some words after it put a
 # link in the gap; with nothing after it the gap stays empty.
 # A new photo waits at the top of the gallery until you give it a line here.

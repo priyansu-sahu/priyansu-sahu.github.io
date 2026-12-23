@@ -64,6 +64,7 @@ body.viewer-open {
   aspect-ratio: var(--ar);
   background: var(--tone);
   cursor: zoom-in;
+  -webkit-user-select: none; /* Safari */
   user-select: none;
   touch-action: none;
 }
@@ -177,6 +178,9 @@ body.viewer-open {
 /* ---- phones held sideways: the photo takes the full height, and everything
    else moves into the side margins ---------------------------------------- */
 @media (max-height: 500px) and (orientation: landscape) {
+  /* beside a notch the page itself shows, so it goes dark too */
+  body.viewer-open { background-color: #131211; }
+
   .lightbox-stage { width: min(100vw - 7.5rem, var(--window) * var(--ar)); }
   .lightbox-caption,
   .lightbox-counter { grid-area: auto; position: absolute; bottom: 0.75rem; margin: 0; }

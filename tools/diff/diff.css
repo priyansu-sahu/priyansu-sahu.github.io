@@ -131,7 +131,7 @@
 /* Added line */
 .diff-line--added .diff-line-num {
   background: rgba(122, 142, 90, 0.12);
-  color: #7a8e5a;
+  color: #55663a;
 }
 
 .diff-line--added .diff-line-content {
@@ -140,14 +140,14 @@
 
 .diff-line--added .diff-line-content::before {
   content: '+  ';
-  color: #7a8e5a;
+  color: #55663a;
   font-weight: 600;
 }
 
 /* Removed line */
 .diff-line--removed .diff-line-num {
   background: rgba(168, 106, 94, 0.12);
-  color: #a86a5e;
+  color: #8b4e43;
 }
 
 .diff-line--removed .diff-line-content {
@@ -156,7 +156,7 @@
 
 .diff-line--removed .diff-line-content::before {
   content: '-  ';
-  color: #a86a5e;
+  color: #8b4e43;
   font-weight: 600;
 }
 
@@ -167,21 +167,21 @@
 
 /* Inline character highlights */
 .diff-line--removed .diff-mark {
-  background: #a86a5e;
+  background: #8b4e43;
   color: #fff;
   border-radius: 2px;
   padding: 0 2px;
 }
 
 .diff-line--added .diff-mark {
-  background: #6e7d50;
+  background: #55663a;
   color: #fff;
   border-radius: 2px;
   padding: 0 2px;
 }
 
-[data-theme="dark"] .diff-line--removed .diff-mark { background: #b87a70; color: #fff; }
-[data-theme="dark"] .diff-line--added .diff-mark   { background: #8ea072; color: #fff; }
+[data-theme="dark"] .diff-line--removed .diff-mark { background: #b87a70; color: var(--color-bg); }
+[data-theme="dark"] .diff-line--added .diff-mark   { background: #8ea072; color: var(--color-bg); }
 
 /* Dark mode colour adjustments */
 [data-theme="dark"] .diff-line--added .diff-line-num { color: #a8b78a; background: rgba(122,142,90,0.15); }

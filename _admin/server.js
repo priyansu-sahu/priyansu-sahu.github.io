@@ -95,7 +95,7 @@ function addPost({ title, date, subtitle, body }) {
   let html = read(tplPath);
   const titleE = esc(title.trim());
   const subE = esc(sub);
-  const og = sub ? `${titleE} &middot; ${subE}` : titleE;
+  const og = (sub ? `${titleE} &middot; ${subE}` : titleE).replace(/"/g, '&quot;');
   // Link-preview description: the subtitle, or else the post's opening
   // paragraph, cut at a word boundary near 155 characters
   let desc = sub ? `${sub}.` : (paras[0] || '');
@@ -107,9 +107,9 @@ function addPost({ title, date, subtitle, body }) {
              .split('{{OGTITLE}}').join(og)
              .split('{{DESCRIPTION}}').join(typo(esc(desc)).replace(/"/g, '&quot;'))
              .split('{{SLUG}}').join(slug)
-             .split('{{BODY}}').join(bodyHtml)
-             .split('{{NEXT}}\n').join(olderPost());
-  if (!sub) html = html.replace(/\n[ \t]*<p class="article-subtitle"><\/p>/, '');
+             .replace(/\{\{NEXT\}\}\r?\n/, olderPost)
+             .split('{{BODY}}').join(bodyHtml);
+  if (!sub) html = html.replace(/\r?\n[ \t]*<p class="article-subtitle"><\/p>/, '');
 
   fs.mkdirSync(dir, { recursive: true });
   writeF(path.join(dir, 'index.html'), html);

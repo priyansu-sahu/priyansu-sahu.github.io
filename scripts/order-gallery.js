@@ -30,7 +30,7 @@ for (const [html] of body.matchAll(/<div class="gallery-item[\s\S]*?<div class="
 if (photos.size !== (body.match(/data-lightbox/g) || []).length) stop('some photos in gallery/index.html could not be read');
 
 // ---- the rows and gaps in the order file
-const lines = read(ORDER).split('\n').map((line) => line.replace(/#.*/, '').trim()).filter(Boolean);
+const lines = read(ORDER).split('\n').map((line) => line.replace(/(^|\s)#.*/, '').trim()).filter(Boolean);
 const names = lines.filter((line) => !line.startsWith('---')).flatMap((line) => line.split(/\s+/));
 const wrong = names.filter((name, i) => !photos.has(name) || names.indexOf(name) !== i);
 if (wrong.length) stop(`not in the gallery, or listed twice: ${wrong.join(', ')}`);
@@ -41,7 +41,8 @@ let count = 0;
 function photo(name, alone) {
   const { html, upright } = photos.get(name);
   const loading = count++ < 2 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
-  // a photo that fills the column gets its larger file, where one exists, on screens that need it
+  // A photo that fills the column gets its larger file, where one exists, on screens that need
+  // it. The widths in sizes are those of the column (.site-wrapper in style.css), so change both.
   const large = alone && !upright && fs.existsSync(path.join(ROOT, 'assets', `${name}-2560.webp`));
   const source = large
     ? `srcset="../assets/${name}.webp 1600w, ../assets/${name}-2560.webp 2560w" sizes="(min-width: 1360px) 1264px, (min-width: 1024px) calc(100vw - 96px), calc(100vw - 48px)"`

@@ -27,7 +27,7 @@
     return el !== viewer && el.tagName !== 'SCRIPT';
   });
   const calm  = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const touch = window.matchMedia('(hover: none)');
+  const phone = Math.min(screen.width, screen.height) < 600;
   const FADE = 300; // ms, as in viewer.css
 
   let current = -1;     // index of the open photo, -1 while closed
@@ -35,8 +35,12 @@
   let closeTimer = 0;
 
   function captionOf(item) { return item.querySelector('.gallery-caption'); }
-  function visibleItems() { // in the order they show, which a filter can change
-    return Array.from(document.querySelectorAll('[data-lightbox]:not(.gallery-hidden)'));
+  // The photos to step through, in the order they show, which a filter can change.
+  // Forward can return to a photo the filter now hides; then it is all of them.
+  function listWith(item) {
+    const all = Array.from(document.querySelectorAll('[data-lightbox]'));
+    const shown = all.filter(function (it) { return !it.classList.contains('gallery-hidden'); });
+    return shown.includes(item) ? shown : all;
   }
 
   // a photo that fails to load shows its description instead
@@ -52,11 +56,10 @@
   }
 
   // Worth fetching when the photo is shown clearly larger than the page's file
-  // can fill. Phones never get there: they fetch it when someone zooms in.
+  // can fill. A phone waits until someone zooms in.
   function wantsLarge(item) {
     const has = /-2560\./.test(pageFile(item)) ? 2560 : item.querySelector('img').getAttribute('width');
-    const limit = Math.max(has * 1.15, touch.matches ? 2000 : 0);
-    return stage.offsetWidth * window.devicePixelRatio > limit;
+    return !phone && stage.offsetWidth * window.devicePixelRatio > has * 1.15;
   }
 
   const largeState = {}; // url -> 'loading' | 'done' | 'error'
@@ -128,6 +131,8 @@
     stage.style.transition = animate && !calm.matches ? 'transform 260ms cubic-bezier(.2,.7,.2,1)' : 'none';
     stage.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
     const zoomed = scale > 1.001;
+    // the arrows hide while zoomed, and would take the focus with them
+    if (zoomed && (document.activeElement === prevBtn || document.activeElement === nextBtn)) zoomBtn.focus();
     viewer.classList.toggle('is-zoomed', zoomed);
     zoomBtn.setAttribute('aria-pressed', String(zoomed));
     zoomBtn.setAttribute('aria-label', zoomed ? 'Reset zoom' : 'Zoom in');
@@ -167,15 +172,17 @@
     resetZoom(false);
     clearLarge();
 
-    // the frame takes the photo's own shape and colour before any file arrives
+    // The frame takes the photo's own shape and colour before its file arrives. The
+    // photo before it is cleared, or it would wait there stretched to the new shape.
     stage.style.setProperty('--ar', item.style.getPropertyValue('--ar'));
     stage.style.setProperty('--tone', item.style.getPropertyValue('--tone'));
     stage.classList.remove('is-missing');
+    image.removeAttribute('src');
     image.src = pageFile(item);
     image.alt = item.querySelector('img').alt;
     caption.replaceChildren.apply(caption, captionOf(item).cloneNode(true).childNodes);
 
-    const list = visibleItems();
+    const list = listWith(item);
     const at = list.indexOf(item);
     counter.textContent = list.length > 1 ? (at + 1) + ' / ' + list.length : '';
     // aria-disabled rather than disabled, so the button keeps the focus
@@ -184,6 +191,7 @@
 
     if (opening) {
       opened = null;
+      viewer.style.transition = '';
       // hiding the scrollbar would shift the page, so hold its place
       document.body.style.paddingRight = window.innerWidth - document.documentElement.clientWidth + 'px';
       document.body.classList.add('viewer-open');
@@ -203,17 +211,18 @@
   }
 
   function step(by) {
-    const list = visibleItems();
+    const list = listWith(items[current]);
     const next = list[list.indexOf(items[current]) + by];
     if (!next) return;
     open(next);
     rename(next);
   }
 
-  function close() {
+  function close(atOnce) {
     if (current === -1) return;
     const last = items[current];
     current = -1;
+    if (atOnce) viewer.style.transition = 'none';
     viewer.classList.remove('active');
     document.body.classList.remove('viewer-open');
     document.body.style.paddingRight = '';
@@ -240,19 +249,22 @@
   // An open photo has an address, such as /gallery/#R0003237. Opening one adds a
   // single step to the history and stepping only renames it, so Back always
   // closes the viewer and never leaves the page.
-  function address(item) { return '#' + item.dataset.large.match(/([\w-]+)-lg\./)[1]; }
+  function address(item) { return '#' + item.querySelector('img').getAttribute('src').match(/([\w-]+)\.\w+$/)[1]; }
   function addressed() {
     return items.find(function (item) { return address(item) === location.hash; });
   }
 
   function visit(item) {
     if (current !== -1) return;
-    // the viewer puts the page back in place itself, so the browser must not
+    // the viewer puts the page back in place itself, so the browser must not,
+    // until the visitor leaves the page: Safari looks at this after popstate
     history.scrollRestoration = 'manual';
     history.pushState({ viewer: true }, '', address(item));
     open(item);
     opened = item;
+    skipNextClick(); // the second half of a double click
   }
+  window.addEventListener('pagehide', function () { history.scrollRestoration = 'auto'; });
 
   // Renamed once stepping settles: Safari refuses a page that does it too often,
   // and holding an arrow key would.
@@ -272,12 +284,12 @@
     close();
   }
 
-  window.addEventListener('popstate', function () {
+  window.addEventListener('popstate', function (e) {
     clearTimeout(renaming);
     leaving = false;
     const item = addressed();
     if (item) open(item);
-    else { close(); history.scrollRestoration = 'auto'; }
+    else close(e.hasUAVisualTransition); // a swipe back has already slid the page in
   });
 
   // ---- the photos on the page act as buttons ---------------------------
@@ -295,7 +307,7 @@
   });
 
   // ---- mouse -----------------------------------------------------------
-  let ignoreClick = false; // the click that ends a drag, a pinch or a swipe
+  let ignoreClick = false; // the click that ends a drag, a pinch or a swipe, or follows another
   function skipNextClick() {
     ignoreClick = true;
     setTimeout(function () { ignoreClick = false; }, 300);
@@ -304,7 +316,7 @@
   // the photo zooms where it is clicked; the ground around it closes the viewer
   viewer.addEventListener('click', function (e) {
     if (current === -1 || ignoreClick) return;
-    if (stage.contains(e.target)) toggleZoom(e.clientX, e.clientY);
+    if (stage.contains(e.target)) { toggleZoom(e.clientX, e.clientY); skipNextClick(); }
     else if (e.target === viewer) leave();
   });
   closeBtn.addEventListener('click', leave);
@@ -312,11 +324,14 @@
   prevBtn.addEventListener('click', function () { step(-1); });
   nextBtn.addEventListener('click', function () { step(1); });
 
-  // wheel or trackpad pinch: zoom about the cursor
+  // wheel or trackpad pinch: zoom about the cursor. A pinch arrives as many small
+  // wheel steps with Ctrl held; the cap is for a real wheel turned with Ctrl held.
   viewer.addEventListener('wheel', function (e) {
     if (current === -1) return;
     e.preventDefault();
-    zoomTo(scale * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)), e.clientX, e.clientY, false);
+    const by = e.ctrlKey ? Math.max(-25, Math.min(25, e.deltaY)) * 0.01
+             : e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015);
+    zoomTo(scale * Math.exp(-by), e.clientX, e.clientY, false);
   }, { passive: false });
 
   // drag to pan while zoomed: mouse, pen or one finger
@@ -364,8 +379,9 @@
     zoomTo(pinch.scale * spread(e.touches) / pinch.spread, (a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2, false);
   }, { passive: false });
   viewer.addEventListener('touchend', function (e) {
-    if (pinch) {
-      if (e.touches.length < 2) { pinch = null; skipNextClick(); }
+    if (pinch) { // over when both fingers are up, or the second would count as a swipe
+      if (!e.touches.length) pinch = null;
+      skipNextClick();
       return;
     }
     if (scale > 1 || current === -1) return;
@@ -375,6 +391,7 @@
       step(dx < 0 ? 1 : -1);
     }
   }, { passive: true });
+  viewer.addEventListener('touchcancel', function () { pinch = null; }, { passive: true });
 
   // ---- keyboard --------------------------------------------------------
   const ARROWS = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };

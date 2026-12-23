@@ -8,11 +8,20 @@
   const root = document.documentElement;
 
   // Priority: 1) saved preference, 2) system preference
-  let saved; try { saved = localStorage.getItem('theme'); } catch(e) {}
-  let theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  let theme;
+  function readTheme() {
+    let saved; try { saved = localStorage.getItem('theme'); } catch(e) {}
+    theme = saved || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    root.setAttribute('data-theme', theme);
+    nameToggle();
+  }
+  readTheme();
 
-  root.setAttribute('data-theme', theme);
-  nameToggle();
+  // Back can show a page the browser kept in memory, from before a switch made
+  // on another page
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted) withoutTransitions(readTheme);
+  });
 
   toggle && toggle.addEventListener('click', function () {
     // Trigger spin animation
@@ -112,7 +121,10 @@
     bar.addEventListener(type, function () { touched = true; }, { passive: true });
   });
 
+  let place = 'all';
+
   function apply(loc, push) {
+    place = loc;
     let shown = 0;
     items.forEach(function (it) {
       const show = loc === 'all' || it.getAttribute('data-loc') === loc;
@@ -144,16 +156,23 @@
 
   // choosing the active place again brings everything back
   chips.forEach(function (c) {
-    c.addEventListener('click', function () {
-      apply(c.classList.contains('is-active') ? 'all' : c.getAttribute('data-filter'), true);
-    });
+    const loc = c.getAttribute('data-filter');
+    c.addEventListener('click', function () { apply(loc === place ? 'all' : loc, true); });
   });
 
   // a place's own address, such as /gallery/#east-sussex
   function address(loc) { return '#' + encodeURIComponent(loc.replace(/ /g, '-')); }
-  const linked = chips.find(function (c) { return address(c.getAttribute('data-filter')) === location.hash; });
+  function linked() {
+    const chip = chips.find(function (c) { return address(c.getAttribute('data-filter')) === location.hash; });
+    return chip && chip.getAttribute('data-filter');
+  }
   measure();
-  apply(linked ? linked.getAttribute('data-filter') : 'all', false);
+  apply(linked() || 'all', false);
+
+  // Back can return to a place, for instance after a reload with one of its photos open
+  window.addEventListener('popstate', function () {
+    if (linked() && linked() !== place) apply(linked(), false);
+  });
 
   // Widths change when the screen turns or the label font arrives, so put
   // the selected place back in view then. A phone also fires resize as its
