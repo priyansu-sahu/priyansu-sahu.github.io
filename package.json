@@ -5,7 +5,7 @@
   "description": "Personal website (priontherun.com).",
   "scripts": {
     "admin": "node _admin/server.js",
-    "og": "node generate-og.js",
+    "og": "node scripts/generate-og.js",
     "sync": "node scripts/sync-partials.js",
     "sitemap": "node scripts/generate-sitemap.js",
     "photo-meta": "node scripts/backfill-photo-meta.js",
