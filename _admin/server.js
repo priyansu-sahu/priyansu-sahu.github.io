@@ -143,6 +143,7 @@ async function addPhoto({ imageBase64, filename, caption, loc, alt }) {
   if (!imageBase64) throw new Error('No image was provided.');
   if (!caption || !caption.trim()) throw new Error('Caption is required.');
   if (!loc || !loc.trim()) throw new Error('City is required.');
+  if (!alt || !alt.trim()) throw new Error('Description is required: say what is in the picture.');
 
   let stem = (filename || '').replace(/\.[^.]+$/, '').replace(/[^A-Za-z0-9_-]/g, '');
   if (!stem) stem = 'photo-' + Date.now();
@@ -163,7 +164,7 @@ async function addPhoto({ imageBase64, filename, caption, loc, alt }) {
     stem, caption: caption.trim(),
     style: await styleFor(R('assets', stem + '.jpg')),
     loc: loc.trim().toLowerCase(),
-    alt: (alt && alt.trim()) ? alt.trim() : caption.trim(),
+    alt: alt.trim(),
     w: meta.width, h: meta.height,
   });
   return {

@@ -101,12 +101,16 @@
       <input type="file" id="ph-file" accept="image/jpeg,image/png,image/*">
       <label>caption</label>
       <input type="text" id="ph-caption" placeholder="cat café">
+      <label>description <span class="hint">(what is in the picture, for people who can't see it)</span></label>
+      <input type="text" id="ph-alt" placeholder="a striped cat asleep on a branch near the ceiling">
       <label>city</label>
       <input type="text" id="ph-loc" list="cities" placeholder="kyoto">
       <datalist id="cities">
         <option>tokyo</option><option>kyoto</option><option>osaka</option>
         <option>nara</option><option>kamakura</option><option>london</option>
         <option>east sussex</option><option>paris</option><option>washington</option>
+        <option>copenhagen</option><option>humlebæk</option><option>zealand</option>
+        <option>prague</option><option>vienna</option><option>hallstatt</option>
       </datalist>
       <button class="go" type="submit">add photo</button>
       <p class="panelnote">added to the top of the gallery. featuring on the home page stays manual.</p>
@@ -154,7 +158,7 @@
     show('ok','processing image…');
     const reader = new FileReader();
     reader.onload = async () => {
-      const j = await post('/api/photo', { imageBase64:reader.result, filename:f.name, caption:$('#ph-caption').value, loc:$('#ph-loc').value });
+      const j = await post('/api/photo', { imageBase64:reader.result, filename:f.name, caption:$('#ph-caption').value, alt:$('#ph-alt').value, loc:$('#ph-loc').value });
       if(result(j)){ $('#panel-photo').reset(); }
     };
     reader.readAsDataURL(f);
