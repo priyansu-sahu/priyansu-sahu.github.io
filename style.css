@@ -447,9 +447,13 @@ body {
   color: var(--color-text-muted);
 }
 
-/* in a short window the photo gets smaller, so the words on the road still show */
+/* In a short window the photo gets smaller, so the words on the road still show:
+   --fits is the widest it can be for that. If it has to shrink it takes 71% or
+   less, because just short of the edge would look like a mistake. The last part
+   is negative while it does not fit, and more than enough as soon as it does. */
 .missing + .gallery-item {
-  max-width: max(20rem, calc((100vh - 14.5rem) * 2.08));
+  --fits: calc((100vh - 14.5rem) * 2.08);
+  max-width: max(20rem, min(71%, var(--fits)), min(100%, (var(--fits) - 100%) * 999));
 }
 
 /* ============================================================

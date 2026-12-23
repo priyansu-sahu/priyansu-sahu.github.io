@@ -72,7 +72,9 @@
   const announce = document.getElementById('gallery-announce');
 
   // On a filtered page, rows that are still whole stay as they are. What is left
-  // of the others gathers in one last row, so no row stops short mid-page.
+  // of the others gathers in one last row, so no row stops short mid-page. On
+  // phones the photos are a single column (gallery.css), so they keep their order.
+  const paired = window.matchMedia('(min-width: 608px)');
   const members = rows.map(function (row) { return Array.from(row.children); });
   const loose = document.createElement('div');
   loose.className = 'row row--loose';
@@ -135,7 +137,7 @@
     rows.forEach(function (row, i) {
       const left = members[i].filter(function (it) { return !it.classList.contains('gallery-hidden'); });
       if (row.children.length < members[i].length) row.append.apply(row, members[i]);
-      if (left.length < members[i].length) loose.append.apply(loose, left);
+      if (paired.matches && left.length < members[i].length) loose.append.apply(loose, left);
     });
     chips.forEach(function (c) {
       const active = c.getAttribute('data-filter') === loc;
@@ -173,6 +175,9 @@
   window.addEventListener('popstate', function () {
     if (linked() && linked() !== place) apply(linked(), false);
   });
+
+  // turning the screen can change a column into rows and back
+  paired.addEventListener('change', function () { apply(place, false); });
 
   // Widths change when the screen turns or the label font arrives, so put
   // the selected place back in view then. A phone also fires resize as its

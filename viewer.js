@@ -19,6 +19,7 @@
   const prevBtn  = viewer.querySelector('.lightbox-prev');
   const nextBtn  = viewer.querySelector('.lightbox-next');
 
+  image.decoding = 'sync'; // drawn together with its frame, so stepping never blinks
   imageHi.alt = '';
   imageHi.className = 'lightbox-img-hi';
 
