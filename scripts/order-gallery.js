@@ -40,7 +40,8 @@ const waiting = [...photos.keys()].filter((name) => !names.includes(name));
 let count = 0;
 function photo(name, alone) {
   const { html, upright } = photos.get(name);
-  const loading = count++ < 2 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
+  // the first three show before anyone scrolls, so they are fetched ahead of the rest
+  const loading = count++ < 3 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"';
   // A photo that fills the column gets its larger file, where one exists, on screens that need
   // it. The widths in sizes are those of the column (.site-wrapper in style.css), so change both.
   const large = alone && !upright && fs.existsSync(path.join(ROOT, 'assets', `${name}-2560.webp`));
