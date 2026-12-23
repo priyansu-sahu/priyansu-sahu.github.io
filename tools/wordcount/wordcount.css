@@ -5,11 +5,9 @@
 }
 
 .wc-header h1 {
-  font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: 300;
   letter-spacing: 0.04em;
-  color: var(--color-text);
 }
 
 .wc-header p {
@@ -47,7 +45,6 @@
   font-family: var(--font-label);
   font-size: var(--text-lg);
   font-weight: 500;
-  color: var(--color-text);
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
   transition: color 150ms;
@@ -94,9 +91,6 @@
   background: var(--color-bg);
   border: 1px solid var(--color-border);
   border-radius: 0 0 2px 2px;
-  color: var(--color-text);
-  font-family: var(--font-body);
-  font-size: var(--text-base);
   line-height: 1.8;
   resize: vertical;
   transition: border-color 200ms;

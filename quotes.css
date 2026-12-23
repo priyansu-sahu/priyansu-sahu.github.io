@@ -7,32 +7,26 @@
 }
 
 .quotes-header h1 {
-  font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: 300;
   letter-spacing: 0.04em;
-  color: var(--color-text);
 }
 
 .quotes-subtitle {
-  font-family: var(--font-display);
   font-style: italic;
   font-weight: 300;
-  font-size: var(--text-base);
   color: var(--color-text-muted);
   letter-spacing: 0.01em;
 }
 
 .quote-list {
   list-style: none;
-  margin: 0;
-  padding: 0 0 var(--space-20);
+  padding-bottom: var(--space-20);
 }
 
 .quote {
   position: relative;
   padding-block: var(--space-8);
-  margin: 0;
   display: grid;
   gap: var(--space-4);
   max-width: 62ch;
@@ -52,13 +46,10 @@
 .quote:last-child::after { bottom: 0; }
 
 .quote p {
-  margin: 0;
-  font-family: var(--font-display);
   font-size: var(--text-xl);
   font-weight: 300;
   font-style: italic;
   line-height: 1.45;
-  color: var(--color-text);
   text-wrap: balance;
 }
 

@@ -80,9 +80,6 @@ html {
 
 body {
   min-height: 100dvh;
-  line-height: 1.6;
-  font-family: var(--font-body, serif);
-  font-size: var(--text-base);
   color: var(--color-text);
   background-color: var(--color-bg);
 }
@@ -95,7 +92,6 @@ a {
   text-decoration-thickness: from-font;
   text-underline-offset: 0.18em;
 }
-ul[role="list"], ol[role="list"] { list-style: none; }
 input, button, textarea, select { font: inherit; color: inherit; }
 
 h1, h2, h3, h4, h5, h6 { text-wrap: balance; line-height: 1.15; }
@@ -132,8 +128,8 @@ a, button, [role="button"], [role="link"], input, textarea, select {
 }
 
 .sr-only {
-  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border-width: 0;
+  position: absolute; width: 1px; height: 1px; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap;
 }
 
 .skip-link {
