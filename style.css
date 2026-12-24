@@ -282,6 +282,7 @@ body {
 
 .page-head p {
   max-width: none;
+  text-wrap: balance;
   font-weight: 300;
   font-style: italic;
   color: var(--color-text-muted);
@@ -295,7 +296,7 @@ body {
 }
 
 /* ============================================================
-   PHOTOGRAPHS — shared by the home page, the gallery and the 404 page
+   PHOTOGRAPHS — shared by the home page and the gallery
    Each photo carries its proportions (--ar, width over height) and its
    average colour (--tone) in its style attribute: see `npm run photo-meta`.
    ============================================================ */
@@ -355,6 +356,22 @@ body {
   gap: var(--gap);
 }
 
+/* The camera note ends the line of the first photo's caption, like a credit. On
+   phones the two may not fit side by side, so there it goes underneath. */
+.home-lead {
+  display: grid;
+}
+
+@media (min-width: 600px) {
+  .home-lead > * {
+    grid-area: 1 / 1;
+  }
+
+  .home-note {
+    place-self: end;
+  }
+}
+
 .home-end {
   row-gap: var(--space-12);
   margin-top: var(--space-12);
@@ -411,7 +428,7 @@ body {
 }
 
 .home-note {
-  margin-top: var(--space-2);
+  line-height: 1.5rem; /* as the caption's */
 }
 
 #contact h2 {
@@ -438,22 +455,13 @@ body {
 }
 
 /* ============================================================
-   404 — the sentence, then a street marked NO ENTRY
+   404 — a sentence and three ways on
    ============================================================ */
 
 .missing {
   max-width: none;
   margin-block: calc(-1 * var(--space-6)) var(--space-6);
   color: var(--color-text-muted);
-}
-
-/* In a short window the photo gets smaller, so the words on the road still show:
-   --fits is the widest it can be for that. If it has to shrink it takes 71% or
-   less, because just short of the edge would look like a mistake. The last part
-   is negative while it does not fit, and more than enough as soon as it does. */
-.missing + .gallery-item {
-  --fits: calc((100vh - 14.5rem) * 2.08);
-  max-width: max(20rem, min(71%, var(--fits)), min(100%, (var(--fits) - 100%) * 999));
 }
 
 /* ============================================================
