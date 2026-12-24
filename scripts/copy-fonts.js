@@ -16,9 +16,6 @@ const FILES = [
   { src: 'node_modules/@fontsource/crimson-pro/files/crimson-pro-latin-400-italic.woff2', out: 'crimson-pro-400-italic.woff2' },
   { src: 'node_modules/@fontsource/crimson-pro/files/crimson-pro-latin-500-normal.woff2', out: 'crimson-pro-500.woff2' },
   { src: 'node_modules/@fontsource/crimson-pro/files/crimson-pro-latin-700-normal.woff2', out: 'crimson-pro-700.woff2' },
-  // Caveat — the wordmark.
-  { src: 'node_modules/@fontsource/caveat/files/caveat-latin-400-normal.woff2', out: 'caveat-400.woff2' },
-  { src: 'node_modules/@fontsource/caveat/files/caveat-latin-500-normal.woff2', out: 'caveat-500.woff2' },
 ];
 
 if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
