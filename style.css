@@ -356,19 +356,17 @@ body {
   gap: var(--gap);
 }
 
-/* The camera note ends the line of the first photo's caption, like a credit. On
-   phones the two may not fit side by side, so there it goes underneath. */
-.home-lead {
-  display: grid;
+/* The camera note is part of the heading: a line of its own on small screens, and
+   at the far end of the same line where there is room. */
+.home-note {
+  flex-basis: 100%;
+  margin-top: var(--space-2);
 }
 
-@media (min-width: 600px) {
-  .home-lead > * {
-    grid-area: 1 / 1;
-  }
-
+@media (min-width: 1024px) {
   .home-note {
-    place-self: end;
+    flex-basis: auto;
+    margin: 0 0 0 auto;
   }
 }
 
@@ -425,10 +423,6 @@ body {
   font-family: var(--font-label);
   font-size: var(--text-xs);
   color: var(--color-text-muted);
-}
-
-.home-note {
-  line-height: 1.5rem; /* as the caption's */
 }
 
 #contact h2 {
