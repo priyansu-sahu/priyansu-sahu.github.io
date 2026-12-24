@@ -13,12 +13,12 @@
 
 .gallery-full {
   --gap: var(--space-3);
-  padding-block: var(--space-6) calc(2.25rem - var(--gap));
+  padding-block: var(--space-6) var(--space-5);
 }
 
 /* the space below belongs to the photo, so a row emptied by a filter takes none */
 .gallery-full .gallery-item {
-  margin-bottom: var(--gap);
+  margin-bottom: var(--space-5);
 }
 
 @media (min-width: 608px) {
@@ -50,33 +50,11 @@
   }
 }
 
-/* the gap between two trips, empty or with a line in it */
+/* the gap between two trips */
 .trip-gap {
-  max-width: none;
-  margin-block: calc(2.25rem - var(--gap)) 3.25rem;
-  text-wrap: balance;
-}
-
-hr.trip-gap {
   height: 0;
+  margin: 5.5rem 0 0;
   border: 0;
-  margin-block: calc(8.25rem - var(--gap)) 0;
-}
-
-@media (min-width: 608px) {
-  hr.trip-gap {
-    margin-top: calc(6rem - var(--gap));
-  }
-}
-
-.trip-gap a {
-  display: inline-block;
-  color: var(--color-text-muted);
-  text-decoration-color: var(--color-accent);
-}
-
-.trip-gap a:hover {
-  color: var(--color-text);
 }
 
 .is-filtered .trip-gap {
@@ -96,41 +74,6 @@ hr.trip-gap {
 
 .gallery-full img.is-loading {
   opacity: 0;
-}
-
-/* ============================================================
-   CAPTIONS
-   Under the photo on touch screens. With a mouse the wall stays clean, and
-   the caption appears on the photo when it is pointed at or tabbed to.
-   ============================================================ */
-
-@media (hover: none) {
-  .gallery-full .gallery-item {
-    margin-bottom: var(--space-5);
-  }
-}
-
-@media (hover: hover) {
-  .gallery-full .gallery-caption {
-    position: absolute;
-    inset: auto 0 0;
-    padding: 2.5rem var(--space-4) var(--space-3);
-    /* the lightest shade that keeps the words above 4.5:1 on all 106 photos */
-    background: linear-gradient(to top, rgba(20, 17, 14, 0.72), rgba(20, 17, 14, 0.52) 45%, transparent);
-    color: #f6f3ec;
-    opacity: 0;
-    transition: opacity 400ms var(--ease-out);
-    pointer-events: none;
-  }
-
-  .gallery-full .gallery-caption-loc {
-    color: inherit;
-  }
-
-  .gallery-item:hover .gallery-caption,
-  .gallery-item:focus-visible .gallery-caption {
-    opacity: 1;
-  }
 }
 
 /* ============================================================

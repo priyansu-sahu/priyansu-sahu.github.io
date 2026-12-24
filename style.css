@@ -240,7 +240,6 @@ body {
 .contact-link,
 .missing a,
 .filter-chip,
-.trip-gap a,
 .article-back,
 .diff-btn {
   position: relative;
@@ -253,7 +252,6 @@ body {
 .contact-link::before,
 .missing a::before,
 .filter-chip::before,
-.trip-gap a::before,
 .article-back::before,
 .diff-btn::before {
   content: '';

@@ -3,9 +3,8 @@
 # One line is one row, left to right. A photo on a line of its own stands alone and
 # runs the full width. Move the names around, then run:  npm run order
 #
-# Anything after a # is only a reminder and is ignored, unless it is part of an address.
-# --- is the gap between two trips. A page address and some words after it put a
-# link in the gap; with nothing after it the gap stays empty.
+# Anything after a # is only a reminder and is ignored.
+# --- is the gap between two trips.
 # A new photo waits at the top of the gallery until you give it a line here.
 
 # copenhagen, humlebæk, zealand, prague, vienna, hallstatt
@@ -29,7 +28,7 @@ R0004400                   # hallstätter see
 R0004397 R0004543          # hallstatt ferry / market square
 R0004551                   # swan boats
 
---- /writing/solo-travels/ copenhagen, prague,&nbsp;and&nbsp;vienna. 3 cities. 12 days. solo.
+---
 
 # london, east sussex, paris, washington
 R0002146 R0001739          # gallery light / london eye

@@ -30,7 +30,7 @@ for (const [html] of body.matchAll(/<div class="gallery-item[\s\S]*?<div class="
 if (photos.size !== (body.match(/data-lightbox/g) || []).length) stop('some photos in gallery/index.html could not be read');
 
 // ---- the rows and gaps in the order file
-const lines = read(ORDER).split('\n').map((line) => line.replace(/(^|\s)#.*/, '').trim()).filter(Boolean);
+const lines = read(ORDER).split('\n').map((line) => line.replace(/#.*/, '').trim()).filter(Boolean);
 const names = lines.filter((line) => !line.startsWith('---')).flatMap((line) => line.split(/\s+/));
 const wrong = names.filter((name, i) => !photos.has(name) || names.indexOf(name) !== i);
 if (wrong.length) stop(`not in the gallery, or listed twice: ${wrong.join(', ')}`);
@@ -59,8 +59,7 @@ const row = (list, kind = '') => `        <div class="row${kind}">\n${list.map((
 let out = waiting.length ? row(waiting, ' row--loose') : '';
 for (const line of lines) {
   if (line.startsWith('---')) {
-    const [, href, words] = line.match(/^---\s*(\S*)\s*(.*)$/);
-    out += href ? `        <p class="trip-gap"><a href="${href}">${words}</a></p>\n` : '        <hr class="trip-gap">\n';
+    out += '        <hr class="trip-gap">\n';
     continue;
   }
   const list = line.split(/\s+/);
