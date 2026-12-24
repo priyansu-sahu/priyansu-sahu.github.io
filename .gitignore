@@ -7,3 +7,6 @@ npm-debug.log*
 .env.local
 .vscode/
 .idea/
+
+# written by `npm run wordmark`; the header holds its own copy of the drawing
+assets/wordmark.svg

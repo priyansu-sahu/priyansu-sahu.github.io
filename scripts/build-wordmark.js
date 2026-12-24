@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Render "priyansu s." in Caveat as font-independent SVG paths.
-// Output: assets/wordmark.svg. Run via `npm run wordmark`.
+// Output: assets/wordmark.svg, a working file that no page loads and git
+// ignores. The header draws the name from a copy of its <path> in
+// _partials/header.html: paste the new one there, then `npm run sync`.
+// Run via `npm run wordmark`.
 
 const fs = require('fs');
 const path = require('path');
