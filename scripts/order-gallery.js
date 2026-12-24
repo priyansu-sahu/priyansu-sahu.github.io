@@ -29,9 +29,9 @@ for (const [html] of body.matchAll(/<div class="gallery-item[\s\S]*?<div class="
 }
 if (photos.size !== (body.match(/data-lightbox/g) || []).length) stop('some photos in gallery/index.html could not be read');
 
-// ---- the rows and gaps in the order file
+// ---- the rows in the order file
 const lines = read(ORDER).split('\n').map((line) => line.replace(/#.*/, '').trim()).filter(Boolean);
-const names = lines.filter((line) => !line.startsWith('---')).flatMap((line) => line.split(/\s+/));
+const names = lines.flatMap((line) => line.split(/\s+/));
 const wrong = names.filter((name, i) => !photos.has(name) || names.indexOf(name) !== i);
 if (wrong.length) stop(`not in the gallery, or listed twice: ${wrong.join(', ')}`);
 const waiting = [...photos.keys()].filter((name) => !names.includes(name));
@@ -58,14 +58,10 @@ const row = (list, kind = '') => `        <div class="row${kind}">\n${list.map((
 
 let out = waiting.length ? row(waiting, ' row--loose') : '';
 for (const line of lines) {
-  if (line.startsWith('---')) {
-    out += '        <hr class="trip-gap">\n';
-    continue;
-  }
   const list = line.split(/\s+/);
   out += row(list);
   if (list.some((name, i) => i && photos.get(name).upright && photos.get(list[i - 1]).upright)) console.log(`  two uprights side by side: ${line}`);
 }
 fs.writeFileSync(PAGE, `${head}${SECTION}${out}      ${tail}`);
-console.log(`order: ${photos.size} photos in ${lines.filter((line) => !line.startsWith('---')).length} rows`);
+console.log(`order: ${photos.size} photos in ${lines.length} rows`);
 if (waiting.length) console.log(`  waiting for a place in _admin/order.txt: ${waiting.join(', ')}`);

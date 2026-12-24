@@ -57,17 +57,6 @@
   }
 }
 
-/* the gap between two trips */
-.trip-gap {
-  height: 0;
-  margin: 5.5rem 0 0;
-  border: 0;
-}
-
-.is-filtered .trip-gap {
-  display: none;
-}
-
 /* the line that closes the page */
 .gallery-end {
   font-style: italic;

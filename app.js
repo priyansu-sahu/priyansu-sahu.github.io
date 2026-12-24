@@ -133,7 +133,6 @@
       it.classList.toggle('gallery-hidden', !show);
       if (show) shown++;
     });
-    grid.classList.toggle('is-filtered', loc !== 'all');
     rows.forEach(function (row, i) {
       const left = members[i].filter(function (it) { return !it.classList.contains('gallery-hidden'); });
       if (row.children.length < members[i].length) row.append.apply(row, members[i]);
