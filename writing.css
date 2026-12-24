@@ -133,7 +133,7 @@
 
 .article-content h2,
 .article-content h3 {
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.25;
 }
 
@@ -172,23 +172,6 @@
   width: 30%;
   margin: 2.5em auto;
   background: var(--color-divider);
-}
-
-.article-content :not(pre) > code {
-  font-size: 0.85em;
-  padding: 0.1em 0.3em;
-  background: var(--color-surface);
-  border-radius: 3px;
-}
-
-.article-content pre {
-  margin-block: 1.5em;
-  padding: 1em;
-  overflow-x: auto;
-  font-size: 0.8em;
-  line-height: 1.5;
-  background: var(--color-surface);
-  border-radius: 4px;
 }
 
 /* ---- the way back, under each post: set like "back to top" in the footer ---- */

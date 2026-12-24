@@ -10,12 +10,9 @@ const OUT = path.join(ROOT, 'assets', 'fonts');
 
 const FILES = [
   // Crimson Pro — the body/display serif.
-  { src: 'node_modules/@fontsource/crimson-pro/files/crimson-pro-latin-300-normal.woff2', out: 'crimson-pro-300.woff2' },
   { src: 'node_modules/@fontsource/crimson-pro/files/crimson-pro-latin-300-italic.woff2', out: 'crimson-pro-300-italic.woff2' },
   { src: 'node_modules/@fontsource/crimson-pro/files/crimson-pro-latin-400-normal.woff2', out: 'crimson-pro-400.woff2' },
   { src: 'node_modules/@fontsource/crimson-pro/files/crimson-pro-latin-400-italic.woff2', out: 'crimson-pro-400-italic.woff2' },
-  { src: 'node_modules/@fontsource/crimson-pro/files/crimson-pro-latin-500-normal.woff2', out: 'crimson-pro-500.woff2' },
-  { src: 'node_modules/@fontsource/crimson-pro/files/crimson-pro-latin-700-normal.woff2', out: 'crimson-pro-700.woff2' },
 ];
 
 if (!fs.existsSync(OUT)) fs.mkdirSync(OUT, { recursive: true });
