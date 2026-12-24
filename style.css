@@ -359,9 +359,9 @@ body {
   }
 }
 
-/* The camera note is part of the heading. It follows the sentence under the name
-   on the same line where there is room, and drops under it where there isn't. */
+/* The camera note is part of the heading: a line of its own under the sentence. */
 .home-note {
+  flex-basis: 100%;
   margin-top: var(--space-1);
 }
 
