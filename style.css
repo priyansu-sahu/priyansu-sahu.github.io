@@ -5,7 +5,7 @@
 /* --- Design Tokens --- */
 :root {
   /* Type scale (fluid) */
-  --text-xs:   clamp(0.75rem,  0.7rem  + 0.25vw, 0.875rem);
+  --text-xs:   clamp(0.8125rem, 0.7rem + 0.25vw, 0.875rem); /* 13px on phones, 14px on laptops */
   --text-sm:   clamp(0.875rem, 0.8rem  + 0.35vw, 1rem);
   --text-base: clamp(1rem,     0.95rem + 0.25vw, 1.125rem);
   --text-lg:   clamp(1.125rem, 1rem    + 0.75vw, 1.5rem);
