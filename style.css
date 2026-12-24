@@ -270,7 +270,7 @@ body {
   flex-wrap: wrap;
   align-items: baseline;
   gap: 0 0.55em;
-  padding-block: var(--space-5) var(--space-8);
+  padding-bottom: var(--space-8); /* the header brings the space above */
   font-size: clamp(1.5rem, 1.3rem + 0.65vw, 1.875rem); /* 24px phone, 30px desktop */
   line-height: 1.25;
 }
@@ -280,6 +280,11 @@ body {
   font-weight: 400;
   line-height: inherit;
   letter-spacing: -0.01em;
+}
+
+/* the ampersand in "landscapes & journeys" */
+.page-head i {
+  color: var(--color-accent);
 }
 
 .page-head p {
