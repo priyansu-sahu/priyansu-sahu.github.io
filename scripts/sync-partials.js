@@ -6,7 +6,7 @@
 //
 // In the header, the link to a page's own section is marked as current. A line
 // with data-only="tools" is kept only on pages in that section, and one with
-// data-except="index.html" everywhere but on the home page.
+// data-except="index.html" everywhere but on the home page (404.html likewise).
 
 const fs = require('fs');
 const path = require('path');
