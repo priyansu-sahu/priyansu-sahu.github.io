@@ -107,7 +107,6 @@ function addPost({ title, date, subtitle, body }) {
              .split('{{OGTITLE}}').join(og)
              .split('{{DESCRIPTION}}').join(typo(esc(desc)).replace(/"/g, '&quot;'))
              .split('{{SLUG}}').join(slug)
-             .replace(/\{\{NEXT\}\}\r?\n/, olderPost)
              .split('{{BODY}}').join(bodyHtml);
   if (!sub) html = html.replace(/\r?\n[ \t]*<p class="article-subtitle"><\/p>/, '');
 
@@ -117,16 +116,6 @@ function addPost({ title, date, subtitle, body }) {
   try { execFileSync(process.execPath, [R('scripts', 'sync-partials.js')], { cwd: ROOT, stdio: 'ignore' }); } catch (_) {}
   try { execFileSync(process.execPath, [R('scripts', 'generate-sitemap.js')], { cwd: ROOT, stdio: 'ignore' }); } catch (_) {}
   return { wrote: [`writing/${slug}/index.html`, 'writing/index.html', 'sitemap.xml'], preview: `/writing/${slug}/` };
-}
-
-// Every post ends with a link to the one before it: the newest in the list so far
-function olderPost() {
-  const m = read(R('writing', 'index.html')).match(/<a href="\.\/([^"]+)\/" class="post-link">[\s\S]*?<span class="post-title">(.*?)<\/span>/);
-  return m ? `        <dl class="article-next">
-          <dt>writing</dt>
-          <dd><a href="/writing/${m[1]}/">${m[2]}</a></dd>
-        </dl>
-` : '';
 }
 
 function addPostIndexEntry({ slug, title, date, subtitle }) {
