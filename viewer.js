@@ -19,6 +19,7 @@
   const prevBtn  = viewer.querySelector('.lightbox-prev');
   const nextBtn  = viewer.querySelector('.lightbox-next');
 
+  viewer.tabIndex = -1; // the viewer itself takes the focus when a photo opens, so no button wears a ring until Tab is used
   image.decoding = 'sync'; // drawn together with its frame, so stepping never blinks
   imageHi.alt = '';
   imageHi.className = 'lightbox-img-hi';
@@ -199,7 +200,7 @@
       page.forEach(function (el) { el.inert = true; });
       viewer.inert = false;
       viewer.classList.add('active');
-      closeBtn.focus();
+      viewer.focus();
     }
     if (wantsLarge(item)) requestLarge(item);
     [list[at - 1], list[at + 1]].forEach(function (next) { // so stepping feels instant
@@ -415,7 +416,8 @@
       const buttons = [closeBtn, zoomBtn, prevBtn, nextBtn].filter(function (b) {
         return getComputedStyle(b).visibility !== 'hidden';
       });
-      const at = buttons.indexOf(document.activeElement);
+      // from the viewer itself, Tab goes to the first button and Shift+Tab to the last
+      const at = Math.max(buttons.indexOf(document.activeElement), e.shiftKey ? 0 : -1);
       buttons[(at + (e.shiftKey ? -1 : 1) + buttons.length) % buttons.length].focus();
     } else return;
     e.preventDefault();

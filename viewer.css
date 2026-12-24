@@ -30,8 +30,8 @@ body.viewer-open {
   touch-action: none;
   opacity: 0;
   /* visibility keeps the closed viewer out of the tab order. Closing delays the
-     flip until the fade finishes; opening flips at once, so the close button
-     can take focus on the first frame. */
+     flip until the fade finishes; opening flips at once, so the viewer can
+     take focus on the first frame. */
   visibility: hidden;
   transition: opacity 300ms var(--ease-out), visibility 0s linear 300ms;
 }
@@ -137,6 +137,8 @@ body.viewer-open {
 
 .lightbox button[aria-disabled="true"] { opacity: 0.25; cursor: default; }
 
+/* the viewer holds the focus when a photo opens, and shows nothing for it */
+.lightbox:focus-visible { outline: none; }
 /* the page's focus ring would sit at 1.9:1 on this ground */
 .lightbox :focus-visible { outline-color: var(--ring); }
 /* on a strip, the ring goes round the arrow */
