@@ -24,22 +24,12 @@
   });
 
   toggle && toggle.addEventListener('click', function () {
-    // Trigger spin animation
-    toggle.classList.remove('toggling');
-    void toggle.offsetWidth; // force reflow to restart animation
-    toggle.classList.add('toggling');
-
-    // Swap immediately — a delay here reads as an unresponsive button, and it
-    // would still be there when the spin is suppressed by reduced motion.
     theme = theme === 'dark' ? 'light' : 'dark';
     withoutTransitions(function () {
       root.setAttribute('data-theme', theme);
     });
     try { localStorage.setItem('theme', theme); } catch(e) {}
     nameToggle();
-
-    // Clean up animation class
-    setTimeout(function () { toggle.classList.remove('toggling'); }, 500);
   });
 
   // A theme flip repaints colour, background and border on nearly everything at
