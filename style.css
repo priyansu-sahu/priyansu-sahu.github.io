@@ -269,16 +269,15 @@ body {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 0 0.55em;
+  column-gap: var(--space-8);
   padding-bottom: var(--space-8); /* the header brings the space above */
-  font-size: clamp(1.5rem, 1.3rem + 0.65vw, 1.875rem); /* 24px phone, 30px desktop */
-  line-height: 1.25;
 }
 
 .page-head h1 {
-  font-size: inherit;
+  flex-basis: 100%;
+  font-size: clamp(1.5rem, 1.3rem + 0.65vw, 1.875rem); /* 24px phone, 30px desktop */
   font-weight: 400;
-  line-height: inherit;
+  line-height: 1.25;
   letter-spacing: -0.01em;
 }
 
@@ -289,17 +288,11 @@ body {
 
 .page-head p {
   max-width: none;
-  text-wrap: balance;
+  margin-top: var(--space-1);
   font-weight: 300;
   font-style: italic;
+  line-height: 1.5;
   color: var(--color-text-muted);
-}
-
-/* on phones the line always starts under the name, however short it is */
-@media (max-width: 599px) {
-  .page-head p {
-    flex-basis: 100%;
-  }
 }
 
 /* ============================================================
@@ -364,10 +357,10 @@ body {
 }
 
 /* The camera note is part of the heading: a line of its own on small screens, and
-   at the far end of the same line where there is room. */
+   at the far end of the line under the name where there is room. */
 .home-note {
   flex-basis: 100%;
-  margin-top: var(--space-2);
+  margin-top: var(--space-1);
 }
 
 @media (min-width: 1024px) {

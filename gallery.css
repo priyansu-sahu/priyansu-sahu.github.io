@@ -134,24 +134,18 @@ hr.trip-gap {
 }
 
 /* ============================================================
-   PLACE FILTER — places grouped by trip, newest first
+   PLACE FILTER
    ============================================================ */
 
-.gallery-filter,
-.filter-trip {
+.gallery-filter {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3) var(--space-4);
 }
 
-.gallery-filter {
-  column-gap: 2.75rem;
-}
-
 /* room for a fingertip between two lines of places */
 @media (pointer: coarse) {
-  .gallery-filter,
-  .filter-trip {
+  .gallery-filter {
     row-gap: 1.375rem;
   }
 }
@@ -165,6 +159,7 @@ hr.trip-gap {
   align-items: center;
   font-family: var(--font-label);
   font-size: var(--text-xs);
+  letter-spacing: 0.1em;
   text-transform: lowercase;
   color: var(--color-text-faint);
   transition: color 200ms;
@@ -210,7 +205,6 @@ hr.trip-gap {
     --fade-start: 0px;
     --fade-end: 0px;
     flex-wrap: nowrap;
-    column-gap: var(--space-8);
     overflow-x: auto;
     overflow-y: hidden;
     overscroll-behavior-x: contain;
@@ -236,15 +230,10 @@ hr.trip-gap {
   .gallery-filter::after {
     content: "";
     flex: 0 0 1px;
-    margin-left: calc(var(--filter-gutter) - var(--space-8) - 1px);
+    margin-left: calc(var(--filter-gutter) - var(--space-4) - 1px);
   }
 
-  .filter-trip {
-    flex-wrap: nowrap;
-  }
-
-  .filter-chip,
-  .filter-trip {
+  .filter-chip {
     flex: none;
     white-space: nowrap;
   }
