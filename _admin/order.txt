@@ -36,7 +36,7 @@ R0002146 R0001739          # gallery light / london eye
 R0001763 R0002134          # borough market / tower chapel
 R0001796 R0001812          # notting hill / portobello road
 R0002114 R0002119          # beefeaters / tower bridge
-R0001835 R0001851          # downland ponies / seven sisters
+R0001835 R0001851          # downland ponies / path to beachy head
 R0001838                   # south downs
 R0001848 R0001855          # beachy head / belle tout
 R0002037 R0001944          # marais lane / musée d’orsay
@@ -68,7 +68,7 @@ R0001289 R0001320          # castle park / street murals
 R0001365                   # shinkansen
 R0001414 R0001409          # matcha latte / garden café
 R0001439 R0001448          # temple terrace / pine loop
-R0001507 R0001444          # alley cafés / shrine hall
+R0001507 R0001444          # alley cafés / temple hall
 R0001525 R0001663          # red copen / red mini
 R0001521 R0001664          # suburban corner / residential alleyway 
 R0001636 R0001606          # temple gate / koi pond
