@@ -105,7 +105,7 @@
 }
 
 .filter-chip:hover {
-  color: var(--color-text-muted);
+  color: var(--color-text);
 }
 
 .filter-chip::after {
