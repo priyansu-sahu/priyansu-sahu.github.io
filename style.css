@@ -344,12 +344,11 @@ body {
 }
 
 /* ============================================================
-   HOME — a line, four photographs, then where to go from here
+   HOME — its name, four photographs, then where to go from here
    ============================================================ */
 
 .home-photos,
-.home-trio,
-.home-end {
+.home-trio {
   --gap: var(--space-8);
   --caption: var(--space-8); /* one caption with the space above it: see .gallery-caption */
   display: grid;
@@ -370,27 +369,16 @@ body {
   }
 }
 
-.home-end {
-  row-gap: var(--space-12);
-  margin-top: var(--space-12);
-}
-
 @media (min-width: 768px) {
   /* Two 3:2 photos, the gap between them and one caption are exactly as tall as
-     the 2:3 photo beside them, at any width. The end of the page keeps the same
-     two columns. */
-  .home-trio,
-  .home-end {
+     the 2:3 photo beside them, at any width. */
+  .home-trio {
     grid-template-columns: calc((100% - var(--gap) * 5 / 3 - var(--caption) * 2 / 3) * 9 / 17) 1fr;
     align-items: start;
   }
 
   .home-trio > :last-child {
     grid-area: 1 / 2 / 3 / 3;
-  }
-
-  .home-end {
-    align-items: first baseline;
   }
 }
 
@@ -415,6 +403,16 @@ body {
 
 .contact-email {
   overflow-wrap: anywhere;
+}
+
+.see-more-link {
+  margin-top: var(--space-10);
+}
+
+#contact {
+  margin-top: var(--space-10);
+  padding-top: var(--space-10);
+  border-top: 1px solid var(--color-divider);
 }
 
 .home-note,
