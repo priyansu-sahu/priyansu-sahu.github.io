@@ -104,8 +104,12 @@
   transition: color 200ms;
 }
 
-.filter-chip:hover {
-  color: var(--color-text);
+/* Only where there is something to point with: a touch screen keeps the
+   last name tapped "pointed at", so a place just cleared would stay dark. */
+@media (hover: hover) {
+  .filter-chip:hover {
+    color: var(--color-text);
+  }
 }
 
 .filter-chip::after {
