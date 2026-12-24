@@ -13,12 +13,19 @@
 
 .gallery-full {
   --gap: var(--space-3);
-  padding-block: var(--space-6) var(--space-5);
+  padding-block: var(--space-6);
 }
 
 /* the space below belongs to the photo, so a row emptied by a filter takes none */
 .gallery-full .gallery-item {
-  margin-bottom: var(--space-5);
+  margin-bottom: var(--gap);
+}
+
+/* a little more where the caption is underneath */
+@media (hover: none) {
+  .gallery-full .gallery-item {
+    margin-bottom: var(--space-5);
+  }
 }
 
 @media (min-width: 608px) {
