@@ -263,7 +263,6 @@
     history.pushState({ viewer: true }, '', address(item));
     open(item);
     opened = item;
-    skipNextClick(); // the second half of a double click
   }
   window.addEventListener('pagehide', function () { history.scrollRestoration = 'auto'; });
 
@@ -299,7 +298,7 @@
     item.setAttribute('role', 'button');
     // what is written, then what is in the picture
     item.setAttribute('aria-label', captionOf(item).textContent.trim() + ': ' + item.querySelector('img').alt);
-    item.addEventListener('click', function () { visit(item); });
+    item.addEventListener('click', function (e) { lastClick = e.timeStamp; visit(item); });
     item.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' && e.key !== ' ') return;
       e.preventDefault();
@@ -308,16 +307,20 @@
   });
 
   // ---- mouse -----------------------------------------------------------
-  let ignoreClick = false; // the click that ends a drag, a pinch or a swipe, or follows another
+  let ignoreClick = false; // the click that ends a drag, a pinch or a swipe
   function skipNextClick() {
     ignoreClick = true;
     setTimeout(function () { ignoreClick = false; }, 300);
   }
 
-  // the photo zooms where it is clicked; the ground around it closes the viewer
+  // The photo zooms where it is clicked; the ground around it closes the viewer. The
+  // second half of a double click or tap does nothing: the browser counts clicks
+  // (detail), and taps are told by when they were made, since a busy phone may
+  // handle them much further apart.
+  let lastClick = -Infinity; // the last one that opened or zoomed a photo
   viewer.addEventListener('click', function (e) {
-    if (current === -1 || ignoreClick) return;
-    if (stage.contains(e.target)) { toggleZoom(e.clientX, e.clientY); skipNextClick(); }
+    if (current === -1 || ignoreClick || e.detail > 1 || e.timeStamp - lastClick < 300) return;
+    if (stage.contains(e.target)) { lastClick = e.timeStamp; toggleZoom(e.clientX, e.clientY); }
     else if (e.target === viewer) leave();
   });
   closeBtn.addEventListener('click', leave);
