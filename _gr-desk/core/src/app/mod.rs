@@ -503,26 +503,27 @@ impl App {
                         freed += file.size;
                     }
                     Err(e) => {
-                        failed.push(json!({ "name": file.name, "why": say(e) }));
+                        failed.push(json!({ "n": n, "name": file.name, "why": say(e) }));
                         left.push((*kind, file.clone()));
                     }
                 }
             }
-            // Written shot by shot, so that a card pulled halfway through
-            // leaves nothing remembered wrongly.
+            // Noted shot by shot, so that a card pulled halfway through leaves
+            // nothing remembered wrongly. A note that cannot be written is no
+            // reason to stop: at worst a mark outlives its photo.
             let mut shots = session.shots.write().unwrap();
             let shot = &mut shots[n as usize];
             if left.is_empty() {
                 shot.gone = true;
                 shot.mark = None;
-                self.file(&before.key(), None).map_err(say)?;
+                let _ = self.file(&before.key(), None);
                 changed.push(json!({ "n": n, "gone": true }));
                 continue;
             }
             shot.files = left;
             if shot.key() != before.key() {
                 // Its JPEG is gone and the raw file speaks for it now.
-                self.file(&before.key(), Some(shot)).map_err(say)?;
+                let _ = self.file(&before.key(), Some(shot));
                 session.forget(n);
             }
             changed.push(shot_json(n, shot));

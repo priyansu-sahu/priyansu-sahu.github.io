@@ -449,7 +449,7 @@ await step('a folder with a movie in it opens too', async () => {
   await cell('0443').click();
   await press('x');
   await button('Remove 1…').click();
-  await page.getByRole('dialog').getByText('They go to the trash').waitFor();
+  await page.getByRole('dialog').getByText(/They go to the (Trash|Recycle Bin)/).waitFor();
   await page.getByRole('dialog').getByRole('button', { name: /^Remove 1 shot/ }).click();
   await says('1 file removed');
   expect(files(folder).join() === 'R0000500.MOV', files(folder).join());

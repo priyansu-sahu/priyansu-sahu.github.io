@@ -137,7 +137,7 @@ function InMemory({ shots, desk, onImport }: { shots: Shot[]; desk: Desk; onImpo
 interface Removed {
   files: number;
   freed: number;
-  failed: { name: string; why: string }[];
+  failed: { n: number; name: string; why: string }[];
   shots: (Shot & { gone?: true })[];
   free: number | null;
 }
@@ -149,6 +149,7 @@ function Remove({ shots, desk, onClose }: { shots: Shot[]; desk: Desk; onClose: 
   const [busy, setBusy] = useState(false);
   const removing = useStore((s) => s.removing);
   const importing = useStore((s) => s.importing !== null);
+  const bin = useStore((s) => (s.platform === 'windows' ? 'Recycle Bin' : 'Trash'));
   const kinds: FileKind[] = only === 'raw' ? ['raw'] : ['jpeg', 'raw', 'movie'];
   const chosen = only === 'raw' ? pairs : shots;
   const bytes = chosen.flatMap((s) => s.files).filter((f) => kinds.includes(f.kind)).reduce((sum, f) => sum + f.size, 0);
@@ -163,15 +164,14 @@ function Remove({ shots, desk, onClose }: { shots: Shot[]; desk: Desk; onClose: 
     setBusy(false);
     set({ removing: null });
     if (!done) return;
+    const failed = new Set(done.failed.map((f) => f.n));
     const next = desk.shots.slice();
-    for (const s of done.shots) next[s.n] = s.gone ? { ...next[s.n]!, gone: true, mark: null } : { ...s, mark: null };
-    // Shots that keep their JPEG are dealt with; their marks have done their work.
-    const kept = done.shots.filter((s) => !s.gone && !done.failed.some((f) => f.name.startsWith(s.stem)));
-    if (kept.length > 0) void call('mark', { session: desk.session, shots: kept.map((s) => s.n), mark: null });
-    for (const f of done.failed) {
-      const n = next.findIndex((s) => f.name.startsWith(s.stem) && !s.gone);
-      if (n >= 0) next[n] = { ...next[n]!, mark: 'remove' };
+    for (const s of done.shots) {
+      next[s.n] = s.gone ? { ...next[s.n]!, gone: true, mark: null } : { ...s, mark: failed.has(s.n) ? 'remove' : null };
     }
+    // Shots that keep their JPEG are dealt with; their marks have done their work.
+    const kept = done.shots.filter((s) => !s.gone && !failed.has(s.n)).map((s) => s.n);
+    if (kept.length > 0) void attempt(() => call('mark', { session: desk.session, shots: kept, mark: null }));
     const cursor = desk.cursor !== null && next[desk.cursor]?.gone
       ? (next.find((s) => !s.gone && s.n > desk.cursor!) ?? next.findLast((s) => !s.gone))?.n ?? null
       : desk.cursor;
@@ -190,7 +190,7 @@ function Remove({ shots, desk, onClose }: { shots: Shot[]; desk: Desk; onClose: 
   return (
     <Sheet
       title={`Remove ${what} from ${source.kind === 'card' ? 'the card' : source.name}?`}
-      intro={forever ? 'This cannot be undone.' : 'They go to the trash, where you can still get them back.'}
+      intro={forever ? 'This cannot be undone.' : `They go to the ${bin}, where you can still get them back.`}
       onClose={() => busy || onClose()}
       foot={
         <>
