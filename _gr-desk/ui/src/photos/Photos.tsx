@@ -103,7 +103,7 @@ function Strip({ desk, total }: { desk: Desk; total: number }) {
       <span className="lamp on" />
       <h1>{source.name}</h1>
       {source.battery !== null && <Battery level={source.battery} />}
-      <span className="faint">{count(total, 'shot')}</span>
+      <span className="faint total">{count(total, 'shot')}</span>
       {source.kind === 'card' && !source.demo ? (
         <button type="button" className="button plain" onClick={() => void eject()}>Eject</button>
       ) : (

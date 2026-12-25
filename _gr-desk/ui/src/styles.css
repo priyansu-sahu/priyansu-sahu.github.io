@@ -96,7 +96,13 @@ input, textarea { user-select: text; -webkit-user-select: text; }
 
 .view { display: grid; grid-template-rows: var(--bar) minmax(0, 1fr) auto; height: 100%; }
 .strip { display: flex; align-items: center; gap: 14px; padding: 0 14px; border-bottom: 1px solid var(--edge); white-space: nowrap; }
-.strip h1 { overflow: hidden; text-overflow: ellipsis; }
+.strip h1 { min-width: 92px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.strip .pick { flex: none; }
+/* The numbers at the foot say the same. */
+@media (max-width: 1240px) {
+  .strip .total { display: none; }
+  .strip .slider { width: 74px; }
+}
 .foot { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 14px; border-top: 1px solid var(--edge); }
 
 /* The lamp on the camera's back: green when it is on. */
@@ -397,7 +403,7 @@ progress::-webkit-progress-value { background: var(--lock); transition: width 12
 .cut { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); box-shadow: 0 0 5px rgb(0 0 0 / 60%); }
 .cut:focus-visible { outline-offset: 3px; }
 .proof-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 9px 22px 12px; }
-.proof-foot span { white-space: nowrap; }
+.proof-foot span { flex: none; white-space: nowrap; }
 .proof-foot p { text-align: center; text-wrap: balance; }
 .subjects { display: flex; justify-content: center; gap: 14px; padding: 6px 22px 18px; }
 .subjects button { position: relative; width: 74px; aspect-ratio: 3 / 2; background: #0d0d0d; }
