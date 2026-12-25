@@ -21,7 +21,7 @@ export function Photos() {
 function Open({ desk }: { desk: Desk }) {
   const [sheet, setSheet] = useState<'import' | 'remove' | null>(null);
   const [given, setGiven] = useState<Shot[]>();
-  const shots = useMemo(() => shown(desk), [desk.shots, desk.metas, desk.filter]);
+  const shots = useMemo(() => shown(desk), [desk.shots, desk.metas, desk.read, desk.filter]);
   const live = useMemo(() => desk.shots.filter((s) => !s.gone), [desk.shots]);
   const keep = live.filter((s) => s.mark === 'keep').length;
   const remove = live.filter((s) => s.mark === 'remove').length;

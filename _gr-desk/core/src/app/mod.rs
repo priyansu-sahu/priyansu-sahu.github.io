@@ -652,8 +652,12 @@ impl App {
             // is out, or the disk is gone.
             let mut in_a_row = 0;
             for Job { n, shot, files } in &work {
-                // Its files share a folder and a name, whatever each says.
-                let folder = order.folder(shot.taken());
+                // The photo knows best when it was taken: a file has lost its
+                // date when it was copied before. Its files share a folder and
+                // a name, whatever each says.
+                let meta = session.meta(*n).ok();
+                let taken = meta.as_ref().and_then(|m| m.taken.as_deref()).or(shot.taken());
+                let folder = order.folder(taken);
                 let name = import::name_for(&*session.source, shot, &folder);
                 let mut copies = BTreeMap::new();
                 let mut ended = false;
@@ -661,7 +665,7 @@ impl App {
                     let before = moved;
                     let result = match &name {
                         Ok(name) => {
-                            import::copy(&*session.source, file, &folder, name, &stop, &mut |bytes| {
+                            import::copy(&*session.source, file, &folder, name, taken, &stop, &mut |bytes| {
                                 moved += bytes;
                                 if last.elapsed() > Duration::from_millis(80) {
                                     last = Instant::now();

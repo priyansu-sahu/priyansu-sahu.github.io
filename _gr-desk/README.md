@@ -52,7 +52,8 @@ The app is not signed with a paid developer account, so both systems warn about
 it once:
 
 - **macOS** (13 or later): try to open it, then go to System Settings, Privacy &
-  Security, and choose Open Anyway.
+  Security, and choose Open Anyway. When it first sees a card, macOS asks whether
+  it may look at it: choose Allow.
 - **Windows** (10 or later): choose More info, then Run anyway.
 
 ## Work on it

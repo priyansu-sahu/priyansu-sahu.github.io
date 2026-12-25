@@ -172,6 +172,30 @@ fn everything_is_imported_once() {
 }
 
 #[test]
+fn copies_go_by_the_date_in_the_photo() {
+    let desk = Desk::new();
+    let sources = desk.ask("demo.start", json!({}));
+    // As after a copy or a sync: every file is from today.
+    let root = desk.dir.path().join("app/demo/card");
+    for name in files_under(&root) {
+        let file = std::fs::File::options().write(true).open(root.join(name)).unwrap();
+        file.set_modified(std::time::SystemTime::now()).unwrap();
+    }
+    let card = desk.ask("open", json!({ "id": sources[1]["id"] }));
+    let all = numbers(&card["shots"], |_| true);
+    let to = desk.dir.path().join("Pictures");
+    let order = json!({ "to": to, "layout": "day", "kinds": ["jpeg", "raw"] });
+    desk.ask("import.start", json!({ "session": card["session"], "shots": all, "order": order }));
+    desk.hear(|e| e["type"] == "import" && e["state"] == "done");
+    let days: std::collections::BTreeSet<_> =
+        files_under(&to).iter().map(|f| f.split('/').next().unwrap().to_string()).collect();
+    assert_eq!(days.into_iter().collect::<Vec<_>>(), ["2026-12-12", "2026-12-13", "2026-12-20"]);
+    let copy = std::fs::metadata(to.join("2026-12-12/R0000412.JPG")).unwrap().modified().unwrap();
+    let copy = chrono::DateTime::<chrono::Local>::from(copy).format("%Y-%m-%d %H:%M").to_string();
+    assert_eq!(copy, "2026-12-12 08:14");
+}
+
+#[test]
 fn a_shot_counts_as_imported_file_by_file() {
     let desk = Desk::new();
     let sources = desk.ask("demo.start", json!({}));

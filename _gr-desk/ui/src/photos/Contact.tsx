@@ -4,7 +4,7 @@ import { count, day, number } from '../format';
 import { Icon, useKeys } from '../parts';
 import { get, mark, noFilter, setDesk, useStore, type Desk } from '../store';
 import type { Mark, Shot } from '../types';
-import { layOut, neighbour, onward, shown } from './filter';
+import { layOut, neighbour, onward, shown, takenAt } from './filter';
 
 /** What a key does to a photo, here and in the viewer. */
 export const markFor: Record<string, Mark | null> = { p: 'keep', x: 'remove', u: null, Delete: 'remove', Backspace: 'remove' };
@@ -35,7 +35,7 @@ export function Contact({ desk, shots }: { desk: Desk; shots: Shot[] }) {
     };
   }, []);
 
-  const laid = useMemo(() => layOut(shots, view.width, cell, day), [shots, view.width, cell]);
+  const laid = useMemo(() => layOut(shots, view.width, cell, (s) => takenAt(desk, s), day), [shots, view.width, cell, desk.read]);
 
   // The frame stays in view as it moves, and is there on opening.
   useEffect(() => {

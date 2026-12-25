@@ -2,9 +2,14 @@ import { lookKey } from '../recipes/look';
 import type { Desk } from '../store';
 import type { Look, Meta, Shot } from '../types';
 
+/** When a shot was taken, as the photo itself says once all have been read.
+ *  Until then it is the date of its file, which a copy may have changed. */
+export const takenAt = (desk: Desk, s: Shot): string | null => (desk.read && desk.metas[s.n]?.taken) || s.taken;
+
+/** The shots that fit the filters, in the order they were taken. */
 export function shown(desk: Desk): Shot[] {
   const { filter, metas } = desk;
-  return desk.shots.filter((s) => {
+  const fitting = desk.shots.filter((s) => {
     if (s.gone) return false;
     if (filter.mark === 'open' ? s.mark !== null : filter.mark !== 'all' && s.mark !== filter.mark) return false;
     if (filter.only === 'raw' && !s.files.some((f) => f.kind === 'raw')) return false;
@@ -14,6 +19,10 @@ export function shown(desk: Desk): Shot[] {
     if (filter.look !== null && !(meta?.recipe && lookKey(meta.recipe.look) === filter.look)) return false;
     return true;
   });
+  // They come in the order of their files' dates.
+  if (!desk.read) return fitting;
+  const key = (s: Shot): string => takenAt(desk, s) ?? '';
+  return fitting.sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : a.n - b.n));
 }
 
 export interface FoundLook {
@@ -48,7 +57,14 @@ const CAPTION = 24;
 const DAY = 46;
 
 /** Places the shots in rows under their days. */
-export function layOut(shots: Shot[], width: number, cell: number, title: (taken: string) => string): { rows: Row[]; height: number; columns: number; size: number } {
+export function layOut(
+  shots: Shot[],
+  width: number,
+  cell: number,
+  taken: (s: Shot) => string | null,
+  title: (taken: string) => string,
+): { rows: Row[]; height: number; columns: number; size: number } {
+  const dayOf = (s: Shot): string => taken(s)?.slice(0, 10) ?? '';
   const columns = Math.max(1, Math.floor((width + GAP) / (cell + GAP)));
   const size = Math.floor((width - GAP * (columns - 1)) / columns);
   const height = Math.round((size * 2) / 3) + CAPTION + GAP;
@@ -56,9 +72,9 @@ export function layOut(shots: Shot[], width: number, cell: number, title: (taken
   let y = 0;
   let at = 0;
   while (at < shots.length) {
-    const date = shots[at]!.taken?.slice(0, 10) ?? '';
+    const date = dayOf(shots[at]!);
     let end = at;
-    while (end < shots.length && (shots[end]!.taken?.slice(0, 10) ?? '') === date) end++;
+    while (end < shots.length && dayOf(shots[end]!) === date) end++;
     rows.push({ y, height: DAY, day: { title: date ? title(date) : 'No date', count: end - at } });
     y += DAY;
     for (; at < end; at += columns) {

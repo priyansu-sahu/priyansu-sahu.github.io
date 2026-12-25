@@ -123,13 +123,14 @@ pub fn name_for(source: &dyn Source, shot: &Shot, folder: &Path) -> io::Result<S
 }
 
 /// Copies one file of a shot into `folder` under the name `name_for` gave the
-/// shot, telling `moved` about every piece. `None` when `stop` was set before
-/// it was done.
+/// shot, dated when it was `taken`, telling `moved` about every piece. `None`
+/// when `stop` was set before it was done.
 pub fn copy(
     source: &dyn Source,
     file: &File,
     folder: &Path,
     name: &str,
+    taken: Option<&str>,
     stop: &AtomicBool,
     moved: &mut dyn FnMut(u64),
 ) -> io::Result<Option<Copied>> {
@@ -181,7 +182,7 @@ pub fn copy(
                 "What was written to the disk is not what the camera sent.",
             ));
         }
-        if let Some(time) = file.taken.as_deref().and_then(moment) {
+        if let Some(time) = taken.and_then(moment) {
             // Sorting by date in Finder or Explorer then shows shooting order.
             let _ = fs::File::options().write(true).open(&part).and_then(|f| f.set_modified(time));
         }
@@ -252,7 +253,7 @@ mod tests {
         moved: &mut dyn FnMut(u64),
     ) -> io::Result<Option<Copied>> {
         let shot = crate::app::shots::group(vec![file.clone()]).remove(0);
-        super::copy(source, file, folder, &name_for(source, &shot, folder)?, stop, moved)
+        super::copy(source, file, folder, &name_for(source, &shot, folder)?, shot.taken(), stop, moved)
     }
 
     fn photo(seed: u32) -> Vec<u8> {
@@ -333,7 +334,7 @@ mod tests {
             let name = name_for(source, shot, dir.path()).unwrap();
             for (kind, file) in &shot.files {
                 if only.is_none_or(|o| o == *kind) {
-                    super::copy(source, file, dir.path(), &name, &GO, &mut |_| {}).unwrap();
+                    super::copy(source, file, dir.path(), &name, None, &GO, &mut |_| {}).unwrap();
                 }
             }
         };

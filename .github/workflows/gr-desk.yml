@@ -90,28 +90,6 @@ jobs:
           name: GR Desk for macOS
           path: _gr-desk/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
-      - name: Show some screenshots in the log
-        if: always()
-        run: |
-          cat > "$RUNNER_TEMP/show.cjs" <<'END'
-          const { chromium, webkit } = require(process.cwd() + '/node_modules/playwright');
-          const fs = require('fs');
-          (async () => {
-            const b = await (process.platform === 'darwin' ? webkit : chromium).launch();
-            const p = await b.newPage({ viewport: { width: 1200, height: 750 } });
-            for (const f of fs.readdirSync('shots').filter((f) => /^(mac-|windows-|app-(03|07|13|failed)|webkit-(03|13|failed)|chromium-failed)/.test(f))) {
-              const data = fs.readFileSync('shots/' + f).toString('base64');
-              await p.setContent(`<body style="margin:0;background:#444"><img style="width:1200px;height:750px;object-fit:contain" src="data:image/png;base64,${data}">`);
-              await p.waitForTimeout(200);
-              const text = (await p.screenshot({ type: 'jpeg', quality: 62 })).toString('base64');
-              console.log(`PREVIEW-BEGIN ${f}`);
-              for (let i = 0; i < text.length; i += 3000) console.log('PREVIEW ' + text.slice(i, i + 3000));
-              console.log('PREVIEW-END');
-            }
-            await b.close();
-          })();
-          END
-          node "$RUNNER_TEMP/show.cjs"
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -194,28 +172,6 @@ jobs:
           name: GR Desk for Windows
           path: _gr-desk/target/release/bundle/nsis/*.exe
           if-no-files-found: error
-      - name: Show some screenshots in the log
-        if: always()
-        run: |
-          cat > "$RUNNER_TEMP/show.cjs" <<'END'
-          const { chromium, webkit } = require(process.cwd() + '/node_modules/playwright');
-          const fs = require('fs');
-          (async () => {
-            const b = await (process.platform === 'darwin' ? webkit : chromium).launch();
-            const p = await b.newPage({ viewport: { width: 1200, height: 750 } });
-            for (const f of fs.readdirSync('shots').filter((f) => /^(mac-|windows-|app-(03|07|13|failed)|webkit-(03|13|failed)|chromium-failed)/.test(f))) {
-              const data = fs.readFileSync('shots/' + f).toString('base64');
-              await p.setContent(`<body style="margin:0;background:#444"><img style="width:1200px;height:750px;object-fit:contain" src="data:image/png;base64,${data}">`);
-              await p.waitForTimeout(200);
-              const text = (await p.screenshot({ type: 'jpeg', quality: 62 })).toString('base64');
-              console.log(`PREVIEW-BEGIN ${f}`);
-              for (let i = 0; i < text.length; i += 3000) console.log('PREVIEW ' + text.slice(i, i + 3000));
-              console.log('PREVIEW-END');
-            }
-            await b.close();
-          })();
-          END
-          node "$RUNNER_TEMP/show.cjs"
       - uses: actions/upload-artifact@v6
         if: always()
         with:

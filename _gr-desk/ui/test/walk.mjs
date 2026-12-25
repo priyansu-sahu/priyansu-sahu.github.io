@@ -520,6 +520,8 @@ await step('a folder with a movie in it opens too', async () => {
   answers.push(folder);
   await button('Open a folder…').click();
   await page.getByText('2 shots').first().waitFor();
+  // Copied just now, and still listed under the day it was taken.
+  await page.getByRole('heading', { name: 'Sunday, 20 December 2026' }).waitFor();
   await cell('0500').dblclick();
   await button('Play in your movie player').waitFor();
   await shot('22-movie');

@@ -12,10 +12,11 @@ export function Inspector({ desk }: { desk: Desk }) {
   const shot = desk.cursor === null ? undefined : desk.shots[desk.cursor];
   const meta = desk.cursor === null ? undefined : desk.metas[desk.cursor];
   if (!shot || shot.gone) return <aside className="about" />;
+  const taken = meta?.taken ?? shot.taken;
   return (
     <aside className="about" aria-label="About this photo">
       <h2>{number(shot)}</h2>
-      {shot.taken && <p className="quiet">{dayShort(shot.taken)}, {clock(shot.taken)}</p>}
+      {taken && <p className="quiet">{dayShort(taken)}, {clock(taken)}</p>}
       {meta && meta.shutter !== null && <Exposure meta={meta} />}
       {meta && <RecipeOf key={shot.n} meta={meta} shot={shot} desk={desk} />}
       <dl className="facts">

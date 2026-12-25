@@ -31,9 +31,9 @@ do not offer it. [3]
 
 What GR Desk does:
 
-- Marks made over the cable are remembered by folder, file name and size. When
-  the card shows up in a reader, GR Desk says how many photos wait there, and
-  removes them after asking once.
+- Marks made over the cable are remembered by folder, file name, size and date.
+  When the card shows up in a reader, GR Desk says how many photos wait there,
+  and removes them after asking once.
 - Photos in the camera's own memory (about 53 GB on a GR IV) never come near a
   reader, and only the camera can remove them. The quickest way is to clear that
   memory in one go: MENU, E1, Format, Internal Memory. [7] GR Desk first looks
