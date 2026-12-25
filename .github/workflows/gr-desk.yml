@@ -1,0 +1,164 @@
+# Builds and tests the desktop app in _gr-desk on the systems it is for. The
+# installers and screenshots are attached to each run. The website is not
+# touched: this only runs when the app changes.
+name: GR Desk
+
+on:
+  push:
+    paths: ['_gr-desk/**', '.github/workflows/gr-desk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gr-desk-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+    working-directory: _gr-desk
+
+env:
+  CARGO_TERM_COLOR: never
+  # The version the walk was written with.
+  PLAYWRIGHT: 1.63.0
+
+jobs:
+  mac:
+    name: macOS
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: _gr-desk/package-lock.json
+      - run: npm ci
+      - name: Test the interface
+        run: npm run build && npm test
+      - name: Test the core
+        run: cargo test --release -p gr-desk-core
+      - name: Use a real card
+        run: |
+          hdiutil create -quiet -size 64m -fs ExFAT -volname GRCARD "$RUNNER_TEMP/card.dmg"
+          hdiutil attach -quiet "$RUNNER_TEMP/card.dmg"
+          GR_DESK_TEST_CARD=/Volumes/GRCARD cargo test --release -p gr-desk-core --test card -- --ignored --nocapture
+      - name: Walk through it in WebKit
+        run: |
+          cargo build --release --features bridge -p gr-desk-core --bin gr-desk-bridge
+          npm install --no-save "playwright@$PLAYWRIGHT" && npx playwright install webkit
+          npm run walk -- webkit shots
+      - name: Build the app
+        run: |
+          rustup target add x86_64-apple-darwin aarch64-apple-darwin
+          npx tauri build --target universal-apple-darwin
+      - name: Look at the app
+        run: |
+          app="target/universal-apple-darwin/release/bundle/macos/GR Desk.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign --display --entitlements - "$app"
+          lipo -info "$app/Contents/MacOS/gr-desk"
+          # A card for it to find, with the demo's photos.
+          target/release/gr-desk-bridge "$RUNNER_TEMP/demo" 4700 &
+          sleep 1 && curl -s -X POST -d '{}' http://127.0.0.1:4700/call/demo.start > /dev/null
+          hdiutil create -quiet -size 64m -fs ExFAT -volname "GR IV" "$RUNNER_TEMP/photos.dmg"
+          hdiutil attach -quiet "$RUNNER_TEMP/photos.dmg"
+          cp -R "$RUNNER_TEMP/demo/demo/card/DCIM" "/Volumes/GR IV/"
+          kill %1
+          key() { osascript -e "tell application \"System Events\" to $1" || true; sleep 1; }
+          open "$app" && sleep 10
+          screencapture -x shots/mac-1-connect.png
+          key 'key code 36' && sleep 6
+          screencapture -x shots/mac-2-card.png
+          key 'key code 126' && key 'key code 126' && key 'key code 126' && key 'key code 126'
+          key 'keystroke "x"' && key 'key code 36' && sleep 2
+          screencapture -x shots/mac-3-photo.png
+          key 'key code 53' && key 'keystroke "2" using command down' && sleep 5
+          screencapture -x shots/mac-4-recipes.png
+          pgrep -x gr-desk
+      - uses: actions/upload-artifact@v6
+        with:
+          name: GR Desk for macOS
+          path: _gr-desk/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Screenshots macOS
+          path: _gr-desk/shots
+
+  windows:
+    name: Windows
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: _gr-desk/package-lock.json
+      - run: npm ci
+      - name: Test the interface
+        run: npm run build && npm test
+      - name: Test the core
+        run: cargo test --release -p gr-desk-core
+      - name: Use a real card
+        shell: pwsh
+        run: |
+          @"
+          create vdisk file="$env:RUNNER_TEMP\card.vhd" maximum=64 type=expandable
+          attach vdisk
+          create partition primary
+          format fs=exfat label=GRCARD quick
+          assign letter=V
+          "@ | Set-Content "$env:RUNNER_TEMP\card.txt"
+          diskpart /s "$env:RUNNER_TEMP\card.txt"
+          # A virtual disk counts as a fixed one, where the app does not look
+          # by itself.
+          $env:GR_DESK_CARDS = 'V:\'
+          $env:GR_DESK_TEST_CARD = 'V:\'
+          cargo test --release -p gr-desk-core --test card -- --ignored --nocapture
+      - name: Walk through it in Chromium
+        run: |
+          cargo build --release --features bridge -p gr-desk-core --bin gr-desk-bridge
+          npm install --no-save "playwright@$PLAYWRIGHT" && npx playwright install chromium
+          npm run walk -- chromium shots
+      - name: Build the app
+        run: npx tauri build
+      - name: Install the app
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem target/release/bundle/nsis/*.exe
+          Start-Process $setup -ArgumentList '/S' -Wait
+          $app = "$env:LOCALAPPDATA\GR Desk\gr-desk.exe"
+          Get-Item $app
+          "GR_DESK_APP=$app" >> $env:GITHUB_ENV
+      - name: Walk through the installed app
+        run: npm run walk -- app shots
+      - name: Look at the app
+        shell: pwsh
+        run: |
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          Start-Process $env:GR_DESK_APP
+          Start-Sleep 8
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
+          [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
+          $picture.Save("$PWD\shots\windows-window.png")
+          Get-Process gr-desk
+      - uses: actions/upload-artifact@v6
+        with:
+          name: GR Desk for Windows
+          path: _gr-desk/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: Screenshots Windows
+          path: _gr-desk/shots
