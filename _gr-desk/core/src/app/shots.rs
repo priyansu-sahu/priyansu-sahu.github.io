@@ -1,5 +1,6 @@
 //! A shot is one press of the shutter: the JPEG and the raw file it made.
 
+use super::store::Log;
 use crate::source::{file_kind, File, FileKind, Memory};
 use serde::Serialize;
 use std::collections::BTreeMap;
@@ -19,6 +20,29 @@ pub enum Mark {
 pub struct Import {
     pub at: String,
     pub files: BTreeMap<FileKind, PathBuf>,
+}
+
+/// Something remembered about a shot, and when that shot was taken. A camera
+/// whose numbering was reset gives its names out again, and one raw file may
+/// have the size of another.
+#[derive(Clone, Debug, PartialEq, Serialize, serde::Deserialize)]
+pub struct Note<T> {
+    pub taken: Option<String>,
+    pub note: T,
+}
+
+/// Whether two times can be of one photo. A cable tells the time the camera
+/// had, and a card tells it in some time zone, so they may be a day apart.
+fn same_time(a: Option<&str>, b: Option<&str>) -> bool {
+    const DAY_AND_A_BIT: i64 = 26 * 60 * 60;
+    let seconds = |t: &str| {
+        chrono::NaiveDateTime::parse_from_str(t, "%Y-%m-%dT%H:%M:%S").ok().map(|t| t.and_utc().timestamp())
+    };
+    match (a.and_then(seconds), b.and_then(seconds)) {
+        (Some(a), Some(b)) => (a - b).abs() <= DAY_AND_A_BIT,
+        // Where no time is known, the name and the size have to do.
+        _ => true,
+    }
 }
 
 #[derive(Clone, Debug)]
@@ -74,6 +98,20 @@ impl Shot {
             Memory::Internal => format!("internal:{}/{}:{}", self.folder, main.name, main.size),
             Memory::Computer => format!("computer:{}:{}", main.handle, main.size),
         }
+    }
+
+    /// What to file about this shot, or that there is nothing any more.
+    pub fn note<T>(&self, note: Option<T>) -> (String, Option<Note<T>>) {
+        (self.key(), note.map(|note| Note { taken: self.taken().map(Into::into), note }))
+    }
+
+    /// What was filed about this shot, and not about another of its name.
+    pub fn recall<T: Clone + Serialize + serde::de::DeserializeOwned>(
+        &self,
+        log: &Log<Note<T>>,
+    ) -> Option<T> {
+        let filed = log.get(&self.key())?;
+        same_time(filed.taken.as_deref(), self.taken()).then(|| filed.note.clone())
     }
 }
 
@@ -160,6 +198,23 @@ pub(crate) mod tests {
         let mut in_reader = over_usb.clone();
         in_reader.handle = "/Volumes/GR/DCIM/100RICOH/R0000001.JPG".into();
         assert_eq!(group(vec![over_usb])[0].key(), group(vec![in_reader])[0].key());
+    }
+
+    #[test]
+    fn a_note_is_not_mistaken_for_one_about_a_later_photo() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut log: Log<Note<Mark>> = Log::open(dir.path().join("marks.log"));
+        let at = |taken: &str| {
+            let raw = file(Memory::Internal, "100RICOH", "R0000001.DNG", 30_000_000, taken);
+            group(vec![raw]).remove(0)
+        };
+        log.set([at("2026-12-21T23:30:00").note(Some(Mark::Remove))]).unwrap();
+        assert_eq!(at("2026-12-21T23:30:00").recall(&log), Some(Mark::Remove));
+        assert_eq!(at("2026-12-22T07:30:00").recall(&log), Some(Mark::Remove), "another time zone");
+        assert_eq!(at("2026-12-25T10:00:00").recall(&log), None, "the numbering started over");
+        let mut undated = at("2026-12-25T10:00:00");
+        undated.files[0].1.taken = None;
+        assert_eq!(undated.recall(&log), Some(Mark::Remove));
     }
 
     #[test]

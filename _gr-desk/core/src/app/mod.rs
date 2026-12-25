@@ -22,7 +22,7 @@ use library::Library;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use session::Session;
-use shots::{Import, Shot};
+use shots::{Import, Note, Shot};
 use std::collections::{BTreeMap, HashMap};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -88,8 +88,8 @@ pub struct App {
     cameras: Box<dyn Cameras>,
     session: Mutex<Option<Arc<Session>>>,
     last_session: AtomicU32,
-    marks: Mutex<Log<Mark>>,
-    imports: Mutex<Log<Import>>,
+    marks: Mutex<Log<Note<Mark>>>,
+    imports: Mutex<Log<Note<Import>>>,
     library: Mutex<Library>,
     settings: Mutex<Settings>,
     demo: Mutex<Option<demo::Demo>>,
@@ -205,11 +205,11 @@ impl App {
     fn count_removals(&self, source: &dyn Source) -> usize {
         let marks = self.marks.lock().unwrap();
         // Listing a card takes a moment, and most have nothing waiting.
-        if !marks.values().any(|(key, mark)| *mark == Mark::Remove && key.starts_with("card:")) {
+        if !marks.values().any(|(key, mark)| mark.note == Mark::Remove && key.starts_with("card:")) {
             return 0;
         }
         let files = source.list(&|_| {}).unwrap_or_default();
-        shots::group(files).iter().filter(|s| marks.get(&s.key()) == Some(&Mark::Remove)).count()
+        shots::group(files).iter().filter(|s| s.recall(&marks) == Some(Mark::Remove)).count()
     }
 
     fn find(&self, id: &str) -> Result<Arc<dyn Source>, String> {
@@ -411,9 +411,8 @@ impl App {
             let marks = self.marks.lock().unwrap();
             let imports = self.imports.lock().unwrap();
             for s in &mut shots {
-                let key = s.key();
-                s.mark = marks.get(&key).copied();
-                s.imported = imports.get(&key).cloned();
+                s.mark = s.recall(&marks);
+                s.imported = s.recall(&imports);
             }
         }
         let number = self.last_session.fetch_add(1, Ordering::Relaxed) + 1;
@@ -448,7 +447,7 @@ impl App {
         for n in numbers {
             if let Some(s) = shots.get_mut(n as usize) {
                 s.mark = mark;
-                changes.push((s.key(), mark));
+                changes.push(s.note(mark));
             }
         }
         self.marks.lock().unwrap().set(changes).map_err(say)?;
@@ -542,8 +541,8 @@ impl App {
         let mut imports = self.imports.lock().unwrap();
         marks.set([(key.to_string(), None)])?;
         if let Some(shot) = now {
-            marks.set([(shot.key(), shot.mark)])?;
-            imports.set([(key.to_string(), None), (shot.key(), shot.imported.clone())])?;
+            marks.set([shot.note(shot.mark)])?;
+            imports.set([(key.to_string(), None), shot.note(shot.imported.clone())])?;
         }
         Ok(())
     }
@@ -645,7 +644,7 @@ impl App {
                     let mut files = shot.imported.take().map(|i| i.files).unwrap_or_default();
                     files.extend(copies);
                     shot.imported = Some(Import { at: now(), files });
-                    let _ = app.imports.lock().unwrap().set([(shot.key(), shot.imported.clone())]);
+                    let _ = app.imports.lock().unwrap().set([shot.note(shot.imported.clone())]);
                     tell(
                         json!({ "state": "shot", "shot": shot_json(*n, shot), "done": done, "moved": moved }),
                     );
