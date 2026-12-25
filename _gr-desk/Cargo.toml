@@ -1,0 +1,25 @@
+[workspace]
+members = ["core", "src-tauri"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace.lints.clippy]
+# Newer than some compilers this may be built with, and no clearer.
+chunks_exact_to_as_chunks = "allow"
+manual_is_multiple_of = "allow"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true
+
+# Working on photos is slow in an unoptimised build.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2

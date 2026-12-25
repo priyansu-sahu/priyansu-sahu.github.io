@@ -1,0 +1,6 @@
+target/
+dist/
+node_modules/
+shots/
+# written by Tauri on every build
+src-tauri/gen/
