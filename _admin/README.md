@@ -36,7 +36,7 @@ The header, the footer, the security tags and the photo viewer's markup live in 
 
 ## Visitor counts
 
-Every page sends one small count to GoatCounter (<https://priontherun.goatcounter.com>): the page, its title, where the visitor came from and their screen width. It sets no cookies. Opening a photo and choosing a place are counted too, as events named like `photo/R0003093` and `place/kyoto`.
+Every page sends one small count to GoatCounter (<https://priontherun.goatcounter.com>): the page, its title, where the visitor came from and their screen width. It sets no cookies. Opening a photo, choosing a place and reaching the end of a post are counted too, as events named like `photo/R0003093`, `place/kyoto` and `read/solo-travels`.
 
 - The tag, and the one outside address the security line lets pages talk to, are in `_partials/meta.html`.
 - `count.js` is an unchanged copy of <https://gc.zgo.at/count.js>, kept here so that no page loads a script from another site.

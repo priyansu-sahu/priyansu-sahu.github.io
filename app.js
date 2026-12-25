@@ -202,3 +202,24 @@ document.querySelectorAll('.gallery-item img').forEach(function (img) {
   img.addEventListener('load', done, { once: true });
   img.addEventListener('error', done, { once: true });
 });
+
+// --- A post read to its end ---
+// One count when "back to writing" comes into view: see count.js. That script
+// loads on its own, so a post short enough to show its end at once waits for it.
+(function () {
+  const end = document.querySelector('.article-back');
+  if (!end || !('IntersectionObserver' in window)) return;
+  const title = document.querySelector('.article-title');
+  const send = function () {
+    if (window.goatcounter && goatcounter.count) {
+      goatcounter.count({ path: 'read/' + location.pathname.split('/').filter(Boolean).pop(), title: title ? title.textContent.trim() : document.title, event: true });
+    }
+  };
+  const watch = new IntersectionObserver(function (entries) {
+    if (!entries.some(function (entry) { return entry.isIntersecting; })) return;
+    watch.disconnect();
+    if (document.readyState === 'complete') send();
+    else window.addEventListener('load', send, { once: true });
+  });
+  watch.observe(end);
+})();
