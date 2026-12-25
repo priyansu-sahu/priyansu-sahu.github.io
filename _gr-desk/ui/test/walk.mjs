@@ -4,8 +4,9 @@
 //   npm run walk -- [chromium|webkit|app] [folder for screenshots]
 //
 // In a browser it runs against the bridge. With `app` it drives the packaged
-// app itself, which only Windows' webview allows; GR_DESK_APP says where that
-// is, and what needs one of the system's own dialogs is left out.
+// app itself, which only Windows' webview allows. GR_DESK_APP says where that is
+// and GR_DESK_PORT where its webview listens; .github/workflows/gr-desk.yml sets
+// both up. What needs one of the system's own dialogs is left out.
 //
 // It needs Playwright, which is not among this project's packages:
 //   npm install --no-save playwright && npx playwright install chromium webkit
@@ -23,7 +24,7 @@ if (pictures) mkdirSync(pictures, { recursive: true });
 
 const inApp = engine === 'app';
 const dir = mkdtempSync(join(tmpdir(), 'gr-desk-'));
-const port = 4600 + (process.pid % 300);
+const port = inApp ? process.env.GR_DESK_PORT : 4600 + (process.pid % 300);
 const program = inApp ? process.env.GR_DESK_APP : `target/release/gr-desk-bridge${process.platform === 'win32' ? '.exe' : ''}`;
 if (!program || !existsSync(program) || (!inApp && !existsSync('dist/index.html'))) {
   console.error('Build first: npm run build && cargo build --release --features bridge -p gr-desk-core');
@@ -32,7 +33,7 @@ if (!program || !existsSync(program) || (!inApp && !existsSync('dist/index.html'
 /** Where the app keeps its own files. */
 const home = inApp ? join(process.env.APPDATA, 'com.priontherun.grdesk') : join(dir, 'app');
 const child = inApp
-  ? spawn(program, [], { stdio: 'inherit', env: { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${port}` } })
+  ? spawn(program, [], { stdio: 'inherit' })
   : spawn(program, [home, String(port)], { stdio: ['ignore', 'pipe', 'inherit'] });
 
 let browser;

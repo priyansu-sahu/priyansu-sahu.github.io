@@ -85,6 +85,28 @@ jobs:
           name: GR Desk for macOS
           path: _gr-desk/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
+      - name: Show some screenshots in the log
+        if: always()
+        run: |
+          cat > "$RUNNER_TEMP/show.cjs" <<'END'
+          const { chromium, webkit } = require(process.cwd() + '/node_modules/playwright');
+          const fs = require('fs');
+          (async () => {
+            const b = await (process.platform === 'darwin' ? webkit : chromium).launch();
+            const p = await b.newPage({ viewport: { width: 1200, height: 750 } });
+            for (const f of fs.readdirSync('shots').filter((f) => /^(mac-|windows-|app-(03|07|13|failed)|webkit-(03|13|failed)|chromium-failed)/.test(f))) {
+              const data = fs.readFileSync('shots/' + f).toString('base64');
+              await p.setContent(`<body style="margin:0;background:#444"><img style="width:1200px;height:750px;object-fit:contain" src="data:image/png;base64,${data}">`);
+              await p.waitForTimeout(200);
+              const text = (await p.screenshot({ type: 'jpeg', quality: 62 })).toString('base64');
+              console.log(`PREVIEW-BEGIN ${f}`);
+              for (let i = 0; i < text.length; i += 3000) console.log('PREVIEW ' + text.slice(i, i + 3000));
+              console.log('PREVIEW-END');
+            }
+            await b.close();
+          })();
+          END
+          node "$RUNNER_TEMP/show.cjs"
       - uses: actions/upload-artifact@v6
         if: always()
         with:
@@ -141,8 +163,12 @@ jobs:
       - name: Look at the app
         shell: pwsh
         run: |
-          Set-DisplayResolution -Width 1920 -Height 1080 -Force
-          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
+          Set-DisplayResolution -Width 1920 -Height 1080 -Force | Out-Null
+          # Lets the next step reach into the app's webview. The variable for it
+          # is ignored for a program that runs as administrator, as all do here.
+          $policy = 'HKLM:\SOFTWARE\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item $policy -Force | Out-Null
+          Set-ItemProperty $policy 'gr-desk.exe' '--remote-debugging-port=9333'
           Start-Process $env:GR_DESK_APP
           Start-Sleep 12
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -153,13 +179,38 @@ jobs:
           Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | Select-Object -First 1 -ExpandProperty CommandLine
           curl.exe -s http://127.0.0.1:9333/json/version
           Get-Process gr-desk | Stop-Process -PassThru
+          exit 0
       - name: Walk through the installed app
+        env:
+          GR_DESK_PORT: 9333
         run: npm run walk -- app shots
       - uses: actions/upload-artifact@v6
         with:
           name: GR Desk for Windows
           path: _gr-desk/target/release/bundle/nsis/*.exe
           if-no-files-found: error
+      - name: Show some screenshots in the log
+        if: always()
+        run: |
+          cat > "$RUNNER_TEMP/show.cjs" <<'END'
+          const { chromium, webkit } = require(process.cwd() + '/node_modules/playwright');
+          const fs = require('fs');
+          (async () => {
+            const b = await (process.platform === 'darwin' ? webkit : chromium).launch();
+            const p = await b.newPage({ viewport: { width: 1200, height: 750 } });
+            for (const f of fs.readdirSync('shots').filter((f) => /^(mac-|windows-|app-(03|07|13|failed)|webkit-(03|13|failed)|chromium-failed)/.test(f))) {
+              const data = fs.readFileSync('shots/' + f).toString('base64');
+              await p.setContent(`<body style="margin:0;background:#444"><img style="width:1200px;height:750px;object-fit:contain" src="data:image/png;base64,${data}">`);
+              await p.waitForTimeout(200);
+              const text = (await p.screenshot({ type: 'jpeg', quality: 62 })).toString('base64');
+              console.log(`PREVIEW-BEGIN ${f}`);
+              for (let i = 0; i < text.length; i += 3000) console.log('PREVIEW ' + text.slice(i, i + 3000));
+              console.log('PREVIEW-END');
+            }
+            await b.close();
+          })();
+          END
+          node "$RUNNER_TEMP/show.cjs"
       - uses: actions/upload-artifact@v6
         if: always()
         with:
