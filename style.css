@@ -276,10 +276,6 @@ body {
    average colour (--tone) in its style attribute: see `npm run photo-meta`.
    ============================================================ */
 
-.gallery-item {
-  position: relative;
-}
-
 [data-lightbox] {
   cursor: pointer;
 }
@@ -305,8 +301,7 @@ body {
   color: var(--color-text-muted);
 }
 
-/* The caption sits under the photo on touch screens. With a mouse the photos stay
-   clean, and the caption appears on a photo that is pointed at or tabbed to. */
+/* The caption sits under its photo, on every screen: nothing is ever laid over a photograph. */
 .gallery-caption {
   max-width: none;
   padding-top: var(--space-2);
@@ -316,29 +311,6 @@ body {
 
 .gallery-caption-loc {
   color: var(--color-text-muted);
-}
-
-@media (hover: hover) {
-  .gallery-item .gallery-caption {
-    position: absolute;
-    inset: auto 0 0;
-    padding: 2.5rem var(--space-4) var(--space-3);
-    /* the lightest shade that keeps the words above 4.5:1 on all 106 photos */
-    background: linear-gradient(to top, rgba(20, 17, 14, 0.72), rgba(20, 17, 14, 0.52) 45%, transparent);
-    color: #f6f3ec;
-    opacity: 0;
-    transition: opacity 400ms var(--ease-out);
-    pointer-events: none;
-  }
-
-  .gallery-item .gallery-caption-loc {
-    color: inherit;
-  }
-
-  .gallery-item:hover .gallery-caption,
-  .gallery-item:focus-visible .gallery-caption {
-    opacity: 1;
-  }
 }
 
 /* ============================================================
@@ -353,12 +325,6 @@ body {
   gap: var(--gap);
 }
 
-@media (hover: hover) {
-  .home-trio {
-    --caption: 0px; /* on the photo, so it takes no room */
-  }
-}
-
 /* The camera note is part of the heading: a line of its own under the sentence. */
 .home-note {
   flex-basis: 100%;
@@ -366,8 +332,8 @@ body {
 }
 
 @media (min-width: 768px) {
-  /* Two 3:2 photos, the gap between them and one caption (if it is underneath)
-     are exactly as tall as the 2:3 photo beside them, at any width. */
+  /* Two 3:2 photos, the gap between them and one caption are exactly as tall
+     as the 2:3 photo beside them, at any width. */
   .home-trio {
     grid-template-columns: calc((100% - var(--gap) * 5 / 3 - var(--caption) * 2 / 3) * 9 / 17) 1fr;
     align-items: start;
