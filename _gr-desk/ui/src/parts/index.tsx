@@ -59,11 +59,12 @@ export function Select({ label, value, options, onPick }: {
   );
 }
 
-/** A dialog. Escape and a click beside it close it. */
-export function Sheet({ title, intro, wide, onClose, children, foot }: {
+/** A dialog. Escape and a click beside it close it, unless it is busy. */
+export function Sheet({ title, intro, wide, busy, onClose, children, foot }: {
   title: string;
   intro?: ReactNode;
   wide?: boolean;
+  busy?: boolean;
   onClose: () => void;
   children?: ReactNode;
   foot: ReactNode;
@@ -81,9 +82,11 @@ export function Sheet({ title, intro, wide, onClose, children, foot }: {
       aria-label={title}
       onCancel={(e) => {
         e.preventDefault();
-        onClose();
+        if (!busy) onClose();
       }}
-      onMouseDown={(e) => e.target === e.currentTarget && onClose()}
+      // Chromium closes a dialog at the second Escape, whatever it was told.
+      onClose={() => (busy ? ref.current?.showModal() : onClose())}
+      onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}
     >
       <header>
         <h2>{title}</h2>

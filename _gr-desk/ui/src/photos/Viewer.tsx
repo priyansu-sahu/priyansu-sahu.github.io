@@ -27,9 +27,17 @@ export function Viewer({ desk, shots }: { desk: Desk; shots: Shot[] }) {
 
   const go = (step: number): void => {
     const next = list[at + step];
-    if (next !== undefined) setDesk({ cursor: next });
+    // Someone who goes on to another photo means that one, and no longer those
+    // picked before.
+    if (next !== undefined) setDesk({ cursor: next, picked: new Set() });
   };
-  const close = (): void => setDesk({ viewing: false, held: null });
+  const close = (): void => {
+    // A photo marked here may have left the sheet. The frame does not stay on
+    // what cannot be seen.
+    const seen = new Set(shots.map((s) => s.n));
+    const here = list.slice(at).find((n) => seen.has(n)) ?? list.slice(0, at).findLast((n) => seen.has(n)) ?? null;
+    setDesk({ cursor: here, viewing: false, held: null });
+  };
   const decide = (as: Mark | null): void => {
     if (cursor === null) return;
     mark([cursor], as);

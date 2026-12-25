@@ -206,6 +206,52 @@ fn a_shot_counts_as_imported_file_by_file() {
 }
 
 #[test]
+fn nothing_is_imported_onto_the_card_it_comes_from() {
+    let desk = Desk::new();
+    let sources = desk.ask("demo.start", json!({}));
+    let card = desk.ask("open", json!({ "id": sources[1]["id"] }));
+    let root = desk.dir.path().join("app/demo/card");
+    let import = |to: &Path| {
+        let order = json!({ "to": to, "layout": "flat", "kinds": ["jpeg"] });
+        desk.app.handle("import.start", json!({ "session": card["session"], "shots": [0], "order": order }))
+    };
+    let why = import(&root.join("My photos/new")).unwrap_err();
+    assert!(why.contains("on the card itself"), "{why}");
+    assert!(!root.join("My photos").exists(), "and nothing was made there");
+
+    // Copied to a disk whose name the card has later on: the files are there,
+    // and are no copies.
+    let away = desk.dir.path().join("Pictures");
+    import(&away).unwrap();
+    desk.hear(|e| e["type"] == "import" && e["state"] == "done");
+    let copies = || desk.ask("copies", json!({ "session": card["session"], "shots": [0] }));
+    assert_eq!(copies()[0][1], json!(["jpeg"]));
+    std::fs::rename(&away, root.join("Pictures")).unwrap();
+    assert_eq!(copies()[0][1], json!([]));
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(root.join("Pictures"), &away).unwrap();
+        assert_eq!(copies()[0][1], json!([]), "however one gets there");
+    }
+}
+
+#[test]
+fn a_mark_is_gone_once_it_has_done_its_work() {
+    let desk = Desk::new();
+    let sources = desk.ask("demo.start", json!({}));
+    let card = desk.ask("open", json!({ "id": sources[1]["id"] }));
+    let session = &card["session"];
+    let pair = numbers(&card["shots"], |s| list(&s["files"]).len() == 2)[0];
+    desk.ask("mark", json!({ "session": session, "shots": [pair], "mark": "remove" }));
+    let done = desk.ask("remove", json!({ "session": session, "shots": [pair], "kinds": ["raw"] }));
+    assert_eq!(done["shots"][0]["mark"], json!(null));
+    // The JPEG was meant to stay, and is not offered for removal next time.
+    assert_eq!(desk.ask("sources", json!({}))[1]["pending"], 0);
+    let card = desk.ask("open", json!({ "id": sources[1]["id"] }));
+    assert_eq!(card["shots"][pair as usize]["mark"], json!(null));
+}
+
+#[test]
 fn an_import_gives_up_when_the_card_is_gone() {
     let desk = Desk::new();
     let sources = desk.ask("demo.start", json!({}));

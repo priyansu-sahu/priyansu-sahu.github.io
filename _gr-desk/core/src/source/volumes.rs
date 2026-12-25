@@ -8,12 +8,13 @@ use std::process::Command;
 pub struct Volume {
     root: PathBuf,
     name: String,
+    number: String,
     comes_out: bool,
 }
 
 impl Volume {
     pub fn source(&self) -> Folder {
-        let card = Folder::card(&self.root, &self.name);
+        let card = Folder::card(&self.root, &self.name).numbered(&self.number);
         if self.comes_out {
             card
         } else {
@@ -24,11 +25,17 @@ impl Volume {
 
 /// Every mounted volume with a camera's folder on it.
 pub fn cards() -> Vec<Volume> {
-    candidates()
-        .into_iter()
-        .filter(|root| root.join("DCIM").is_dir())
-        .map(|root| Volume { name: label(&root), comes_out: comes_out(&root), root })
-        .collect()
+    candidates().into_iter().filter(|root| root.join("DCIM").is_dir()).map(about).collect()
+}
+
+/// Has Windows return an error for an empty card slot. Otherwise it asks for a
+/// disk in a box of its own, every time the slot is looked at.
+pub fn quiet() {
+    #[cfg(windows)]
+    unsafe {
+        use windows::Win32::System::Diagnostics::Debug::{SetErrorMode, SEM_FAILCRITICALERRORS};
+        SetErrorMode(SEM_FAILCRITICALERRORS);
+    }
 }
 
 /// `GR_DESK_CARDS` adds places to look, for tests and for cards mounted
@@ -88,44 +95,58 @@ fn candidates() -> Vec<PathBuf> {
         .concat()
 }
 
-/// Whether the disk comes out of its reader, as a card does. A backup drive
-/// with a copy of a card on it does not, and what is removed there goes to its
-/// trash.
 #[cfg(target_os = "macos")]
-fn comes_out(root: &Path) -> bool {
-    use objc2_foundation::{NSNumber, NSString, NSURLVolumeIsRemovableKey, NSURL};
-    objc2::rc::autoreleasepool(|_| {
+fn about(root: PathBuf) -> Volume {
+    use objc2::rc::Retained;
+    use objc2::runtime::AnyObject;
+    use objc2_foundation::{
+        NSNumber, NSString, NSURLResourceKey, NSURLVolumeIsRemovableKey, NSURLVolumeUUIDStringKey, NSURL,
+    };
+    let (comes_out, number) = objc2::rc::autoreleasepool(|_| {
         let url = NSURL::fileURLWithPath(&NSString::from_str(&root.to_string_lossy()));
-        let mut value = None;
-        // SAFETY: the key is one of the system's own.
-        let asked = unsafe { url.getResourceValue_forKey_error(&mut value, NSURLVolumeIsRemovableKey) };
-        asked.is_ok() && value.and_then(|v| v.downcast::<NSNumber>().ok()).is_some_and(|yes| yes.as_bool())
-    })
+        let ask = |key: &NSURLResourceKey| -> Option<Retained<AnyObject>> {
+            let mut value = None;
+            // SAFETY: the keys are the system's own.
+            unsafe { url.getResourceValue_forKey_error(&mut value, key) }.ok()?;
+            value
+        };
+        // A card comes out of its reader. A backup drive with a copy of a card
+        // on it does not, and what is removed there goes to its trash.
+        let comes_out = ask(unsafe { NSURLVolumeIsRemovableKey }).and_then(|v| v.downcast::<NSNumber>().ok());
+        let number = ask(unsafe { NSURLVolumeUUIDStringKey }).and_then(|v| v.downcast::<NSString>().ok());
+        (comes_out.is_some_and(|yes| yes.as_bool()), number.map(|n| n.to_string()).unwrap_or_default())
+    });
+    Volume { name: last_name(&root), number, comes_out, root }
 }
 
-/// On Windows only such drives are looked at in the first place.
-#[cfg(not(target_os = "macos"))]
-fn comes_out(_: &Path) -> bool {
-    true
-}
-
+/// Only drives with something that comes out are looked at on Windows.
 #[cfg(windows)]
-fn label(root: &Path) -> String {
+fn about(root: PathBuf) -> Volume {
     use windows::core::HSTRING;
     use windows::Win32::Storage::FileSystem::GetVolumeInformationW;
     let mut name = [0u16; 64];
+    let mut number = 0;
     let read = unsafe {
-        GetVolumeInformationW(&HSTRING::from(root.as_os_str()), Some(&mut name), None, None, None, None)
+        let root = HSTRING::from(root.as_os_str());
+        GetVolumeInformationW(&root, Some(&mut name), Some(&mut number), None, None, None)
     };
     let end = name.iter().position(|c| *c == 0).unwrap_or(0);
-    match read {
+    let name = match read {
         Ok(()) if end > 0 => String::from_utf16_lossy(&name[..end]),
         _ => "Memory card".into(),
-    }
+    };
+    Volume { name, number: format!("{number:08X}"), comes_out: true, root }
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+fn about(root: PathBuf) -> Volume {
+    use std::os::unix::fs::MetadataExt;
+    let number = std::fs::metadata(&root).map_or(0, |m| m.dev());
+    Volume { name: last_name(&root), number: number.to_string(), comes_out: true, root }
 }
 
 #[cfg(not(windows))]
-fn label(root: &Path) -> String {
+fn last_name(root: &Path) -> String {
     root.file_name().map_or_else(|| "Memory card".into(), |n| n.to_string_lossy().into_owned())
 }
 

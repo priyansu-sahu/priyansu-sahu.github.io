@@ -39,6 +39,9 @@ function Open({ desk }: { desk: Desk }) {
           <span className={keep ? 'lock' : 'faint'}>{keep} to keep</span>
           <span className={remove ? 'warn' : 'faint'}>{remove} to remove</span>
           <span className="faint">{live.length - keep - remove} undecided</span>
+          {desk.skipped.length > 0 && (
+            <span className="warn">{desk.skipped.join(' and ')} could not be read, so photos are missing here</span>
+          )}
         </p>
         <span className="spacer" />
         <Importing />
@@ -139,7 +142,7 @@ function Strip({ desk, total }: { desk: Desk; total: number }) {
         onPick={(only) => change({ only: (only || null) as Filter['only'] })}
       />
       {filtered && (
-        <button type="button" className="button plain" aria-label="Clear filters" onClick={() => setDesk({ filter: noFilter })}>
+        <button type="button" className="button plain" aria-label="Clear filters" onClick={() => setDesk({ filter: noFilter, picked: new Set() })}>
           <Icon name="close" />
         </button>
       )}

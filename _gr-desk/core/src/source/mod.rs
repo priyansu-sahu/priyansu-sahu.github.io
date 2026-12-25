@@ -12,6 +12,7 @@ pub mod usb_windows;
 
 use serde::{Deserialize, Serialize};
 use std::io;
+use std::path::Path;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -99,6 +100,17 @@ pub trait Source: Send + Sync {
     /// The source's own small picture, for files with none inside: movies.
     fn thumbnail(&self, _file: &File) -> io::Result<Option<Vec<u8>>> {
         Ok(None)
+    }
+
+    /// Whether a place on this computer is on the source itself, where a copy is
+    /// no copy.
+    fn holds(&self, _place: &Path) -> bool {
+        false
+    }
+
+    /// Folders that could not be read when it was last listed.
+    fn skipped(&self) -> Vec<String> {
+        Vec::new()
     }
 
     /// Files in the camera's own memory that `list` left out, where the camera

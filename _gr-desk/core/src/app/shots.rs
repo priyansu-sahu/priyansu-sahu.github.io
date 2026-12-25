@@ -1,7 +1,7 @@
 //! A shot is one press of the shutter: the JPEG and the raw file it made.
 
 use super::store::Log;
-use crate::source::{file_kind, File, FileKind, Memory};
+use crate::source::{file_kind, File, FileKind, Memory, Source};
 use serde::Serialize;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -74,12 +74,14 @@ impl Shot {
         self.files.iter().map(|f| f.1.size).sum()
     }
 
-    /// The files whose copies are where they were put, whole. A copy may have
-    /// been moved or thrown away since.
-    pub fn copies(&self) -> Vec<FileKind> {
+    /// The files whose copies are where they were put, whole, and not on
+    /// `source` itself. A copy may have been moved or thrown away since.
+    pub fn copies(&self, source: &dyn Source) -> Vec<FileKind> {
         let whole = |kind: &FileKind, size: u64| {
             let copy = self.imported.as_ref().and_then(|i| i.files.get(kind));
-            copy.and_then(|path| std::fs::metadata(path).ok()).is_some_and(|m| m.len() == size)
+            copy.is_some_and(|path| {
+                std::fs::metadata(path).is_ok_and(|m| m.len() == size) && !source.holds(path)
+            })
         };
         self.files.iter().filter(|(kind, file)| whole(kind, file.size)).map(|f| f.0).collect()
     }

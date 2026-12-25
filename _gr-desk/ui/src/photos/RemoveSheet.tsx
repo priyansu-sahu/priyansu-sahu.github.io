@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { call, picture } from '../api';
 import { count, number, size } from '../format';
 import { Pick, Sheet } from '../parts';
-import { attempt, noFilter, openSource, set, setDesk, tell, useStore, type Desk } from '../store';
+import { attempt, get, noFilter, openSource, set, setDesk, tell, useStore, type Desk } from '../store';
 import type { FileKind, Shot } from '../types';
 
 export function RemoveSheet({ desk, onClose, onImport }: {
@@ -98,7 +98,7 @@ function InMemory({ shots, desk, onImport }: { shots: Shot[]; desk: Desk; onImpo
       <p className="quiet">Only the camera can remove these. Clearing its memory in one go is quickest.</p>
       <ol className="steps">
         <li>
-          {others.length === 0 && 'Nothing else is in there, so nothing else will be lost.'}
+          {others.length === 0 && (desk.unseen === 0 ? 'Nothing else is in there, so nothing else will be lost.' : 'No other photo in there is shown here.')}
           {others.length > 0 && !missing && `Looking for copies of the other ${count(others.length, 'shot')} in there.`}
           {missing?.length === 0 && others.length > 0 && (
             <span className="lock">
@@ -171,18 +171,17 @@ function Remove({ shots, desk, onClose }: { shots: Shot[]; desk: Desk; onClose: 
     setBusy(false);
     set({ removing: null });
     if (!done) return;
-    const failed = new Set(done.failed.map((f) => f.n));
-    const next = desk.shots.slice();
-    for (const s of done.shots) {
-      next[s.n] = s.gone ? { ...next[s.n]!, gone: true, mark: null } : { ...s, mark: failed.has(s.n) ? 'remove' : null };
+    // The card may have been pulled out and put back in by now. Its shots have
+    // other numbers then, which this answer is not about.
+    const now = get().desk;
+    if (now?.session === desk.session) {
+      const next = now.shots.slice();
+      for (const s of done.shots) next[s.n] = s.gone ? { ...next[s.n]!, gone: true, mark: null } : s;
+      const cursor = now.cursor !== null && next[now.cursor]?.gone
+        ? (next.find((s) => !s.gone && s.n > now.cursor!) ?? next.findLast((s) => !s.gone))?.n ?? null
+        : now.cursor;
+      setDesk({ shots: next, picked: new Set(), cursor, filter: now.filter.mark === 'remove' ? noFilter : now.filter });
     }
-    // Shots that keep their JPEG are dealt with; their marks have done their work.
-    const kept = done.shots.filter((s) => !s.gone && !failed.has(s.n)).map((s) => s.n);
-    if (kept.length > 0) void attempt(() => call('mark', { session: desk.session, shots: kept, mark: null }));
-    const cursor = desk.cursor !== null && next[desk.cursor]?.gone
-      ? (next.find((s) => !s.gone && s.n > desk.cursor!) ?? next.findLast((s) => !s.gone))?.n ?? null
-      : desk.cursor;
-    setDesk({ shots: next, picked: new Set(), cursor, filter: desk.filter.mark === 'remove' ? noFilter : desk.filter });
     onClose();
     if (done.failed.length > 0) {
       const first = done.failed[0]!;
@@ -198,7 +197,8 @@ function Remove({ shots, desk, onClose }: { shots: Shot[]; desk: Desk; onClose: 
     <Sheet
       title={`Remove ${what} from ${source.kind === 'card' ? 'the card' : source.name}?`}
       intro={forever ? 'This cannot be undone.' : `They go to the ${bin}, where you can still get them back.`}
-      onClose={() => busy || onClose()}
+      busy={busy}
+      onClose={onClose}
       foot={
         <>
           {busy && removing && (

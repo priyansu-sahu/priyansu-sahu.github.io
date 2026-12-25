@@ -2,9 +2,9 @@ import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type Mouse
 import { picture } from '../api';
 import { count, day, number } from '../format';
 import { Icon, useKeys } from '../parts';
-import { mark, noFilter, setDesk, useStore, type Desk } from '../store';
+import { get, mark, noFilter, setDesk, useStore, type Desk } from '../store';
 import type { Mark, Shot } from '../types';
-import { layOut, neighbour } from './filter';
+import { layOut, neighbour, onward, shown } from './filter';
 
 /** What a key does to a photo, here and in the viewer. */
 export const markFor: Record<string, Mark | null> = { p: 'keep', x: 'remove', u: null, Delete: 'remove', Backspace: 'remove' };
@@ -48,8 +48,12 @@ export function Contact({ desk, shots }: { desk: Desk; shots: Shot[] }) {
     else if (top + row.height > el.scrollTop + el.clientHeight) el.scrollTop = top + row.height - el.clientHeight;
   }, [cursor, laid]);
 
-  // Marks go to everything picked, or to the shot under the frame.
-  const targets = (): number[] => (picked.size > 0 ? [...picked] : cursor === null ? [] : [cursor]);
+  // Marks go to everything picked, or to the shot under the frame, and never
+  // to one that is not on the sheet.
+  const targets = (): number[] => {
+    const wanted = picked.size > 0 ? picked : new Set([cursor]);
+    return shots.filter((s) => wanted.has(s.n)).map((s) => s.n);
+  };
 
   useKeys((e) => {
     const arrows: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
@@ -75,23 +79,14 @@ export function Contact({ desk, shots }: { desk: Desk; shots: Shot[] }) {
       const numbers = targets();
       const as = markFor[e.key]!;
       mark(numbers, as);
-      // Deciding goes on to the next photo, and so does one that leaves the
-      // sheet because of a filter.
-      if (numbers.length === 1 && (as !== null || desk.filter.mark !== 'all')) {
-        setDesk({ cursor: neighbour(laid.rows, cursor, 1, 0) });
-      }
+      // With the sheet filtered by mark, they may just have left it.
+      const { mark: only } = desk.filter;
+      const left = only !== 'all' && (only === 'open' ? as !== null : as !== only);
+      if (left) setDesk({ cursor: onward(shots, numbers, cursor), picked: new Set() });
+      // Deciding about one photo goes on to the next.
+      else if (numbers.length === 1 && as !== null) setDesk({ cursor: neighbour(laid.rows, cursor, 1, 0) });
     }
   });
-
-  const click = (e: MouseEvent, n: number): void => {
-    if (e.shiftKey) setDesk({ cursor: n, picked: between(shots, cursor, n, picked) });
-    else if (e.metaKey || e.ctrlKey) {
-      const next = new Set(picked.size > 0 || cursor === null ? picked : [cursor]);
-      if (next.has(n)) next.delete(n);
-      else next.add(n);
-      setDesk({ cursor: n, picked: next });
-    } else setDesk({ cursor: n, picked: new Set() });
-  };
 
   const near = laid.rows.filter((r) => r.y + r.height > view.top - 500 && r.y < view.top + view.height + 500);
   return (
@@ -106,7 +101,7 @@ export function Contact({ desk, shots }: { desk: Desk; shots: Shot[] }) {
           ) : (
             <div key={row.y} className="shots" style={{ top: row.y, gridTemplateColumns: `repeat(${laid.columns}, ${laid.size}px)` }}>
               {row.shots!.map((s) => (
-                <Cell key={s.n} shot={s} session={session} here={s.n === cursor} picked={picked.has(s.n)} onClick={click} />
+                <Cell key={s.n} shot={s} session={session} here={s.n === cursor} picked={picked.has(s.n)} />
               ))}
             </div>
           ),
@@ -116,14 +111,24 @@ export function Contact({ desk, shots }: { desk: Desk; shots: Shot[] }) {
   );
 }
 
+/** Picks shots with the mouse. It looks up how things are at that moment and is
+ *  given nothing by the sheet: a cell is only drawn again when it looks
+ *  different, and would go on using what it was given before that. */
+function click(e: MouseEvent, n: number): void {
+  const { desk } = get();
+  if (!desk) return;
+  const { cursor, picked } = desk;
+  if (e.shiftKey) setDesk({ cursor: n, picked: between(shown(desk), cursor, n, picked) });
+  else if (e.metaKey || e.ctrlKey) {
+    const next = new Set(picked.size > 0 || cursor === null ? picked : [cursor]);
+    if (next.has(n)) next.delete(n);
+    else next.add(n);
+    setDesk({ cursor: n, picked: next });
+  } else setDesk({ cursor: n, picked: new Set() });
+}
+
 const Cell = memo(
-  function Cell({ shot, session, here, picked, onClick }: {
-    shot: Shot;
-    session: number;
-    here: boolean;
-    picked: boolean;
-    onClick: (e: MouseEvent, n: number) => void;
-  }) {
+  function Cell({ shot, session, here, picked }: { shot: Shot; session: number; here: boolean; picked: boolean }) {
     const [broken, setBroken] = useState(false);
     const raw = shot.files.some((f) => f.kind === 'raw');
     const jpeg = shot.files.some((f) => f.kind === 'jpeg');
@@ -136,7 +141,7 @@ const Cell = memo(
         data-mark={shot.mark ?? undefined}
         className={`cell${here ? ' here' : ''}${picked ? ' picked' : ''}`}
         tabIndex={here ? 0 : -1}
-        onClick={(e) => onClick(e, shot.n)}
+        onClick={(e) => click(e, shot.n)}
         onDoubleClick={() => setDesk({ cursor: shot.n, picked: new Set(), viewing: true })}
       >
         <span className="pic">
@@ -178,7 +183,7 @@ function Nothing({ desk }: { desk: Desk }) {
   return (
     <div className="nothing">
       <p>{left ? 'No photo here fits the filters' : desk.source.kind === 'folder' ? 'There are no photos in this folder' : 'There are no photos on it'}</p>
-      {left && <button type="button" className="button" onClick={() => setDesk({ filter: noFilter })}>Show all</button>}
+      {left && <button type="button" className="button" onClick={() => setDesk({ filter: noFilter, picked: new Set() })}>Show all</button>}
     </div>
   );
 }

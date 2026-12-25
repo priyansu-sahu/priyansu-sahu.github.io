@@ -3,7 +3,7 @@
 use serde::{de::DeserializeOwned, Serialize};
 use std::collections::HashMap;
 use std::fs;
-use std::io::{self, Write};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 
 /// Replaces a file in one step, so a crash leaves the old one or the new one.
@@ -47,12 +47,11 @@ pub struct Log<T> {
 
 impl<T: Serialize + DeserializeOwned + Clone> Log<T> {
     pub fn open(path: PathBuf) -> Log<T> {
-        let text = fs::read_to_string(&path).unwrap_or_default();
+        let text = String::from_utf8_lossy(&fs::read(&path).unwrap_or_default()).into_owned();
         let mut values = HashMap::new();
-        let mut lines = 0;
+        let (mut lines, mut unread) = (0, 0);
         for line in text.lines() {
             lines += 1;
-            // A line cut short by a crash is the last one, and is skipped.
             match serde_json::from_str::<(String, Option<T>)>(line) {
                 Ok((key, Some(value))) => {
                     values.insert(key, value);
@@ -60,11 +59,14 @@ impl<T: Serialize + DeserializeOwned + Clone> Log<T> {
                 Ok((key, None)) => {
                     values.remove(&key);
                 }
-                Err(_) => {}
+                // Cut short by a crash or a full disk.
+                Err(_) => unread += 1,
             }
         }
         let log = Log { path, values };
-        if lines > 1000 && lines > log.values.len() * 2 {
+        // More than the odd one would be a log of another kind, which is not
+        // this code's to shorten.
+        if lines > 1000 && lines > log.values.len() * 2 && unread < 10 {
             let _ = log.rewrite();
         }
         log
@@ -97,7 +99,17 @@ impl<T: Serialize + DeserializeOwned + Clone> Log<T> {
         if let Some(dir) = self.path.parent() {
             fs::create_dir_all(dir)?;
         }
-        fs::OpenOptions::new().create(true).append(true).open(&self.path)?.write_all(&lines)
+        let mut file = fs::OpenOptions::new().create(true).read(true).append(true).open(&self.path)?;
+        // What is left of a line that was cut short must not swallow the next.
+        let mut last = *b"\n";
+        if file.metadata()?.len() > 0 {
+            file.seek(SeekFrom::End(-1))?;
+            file.read_exact(&mut last)?;
+        }
+        if last != *b"\n" {
+            lines.insert(0, b'\n');
+        }
+        file.write_all(&lines)
     }
 
     fn rewrite(&self) -> io::Result<()> {
@@ -125,8 +137,21 @@ mod tests {
         assert_eq!(fs::read_to_string(&path).unwrap().lines().count(), 4);
         // A crash in the middle of a line.
         fs::OpenOptions::new().append(true).open(&path).unwrap().write_all(b"[\"c\",").unwrap();
-        let log: Log<u32> = Log::open(path);
+        let mut log: Log<u32> = Log::open(path.clone());
         assert_eq!((log.get("a"), log.get("b"), log.get("c")), (Some(&3), None, None));
+        // The next thing said is not lost with it.
+        log.set([("a".into(), Some(4))]).unwrap();
+        assert_eq!(Log::<u32>::open(path).get("a"), Some(&4));
+    }
+
+    #[test]
+    fn a_log_that_cannot_be_read_is_not_thrown_away() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("marks.log");
+        let other = "{\"another\": \"kind\"}\n".repeat(1500);
+        fs::write(&path, &other).unwrap();
+        assert!(Log::<u32>::open(path.clone()).get("a").is_none());
+        assert_eq!(fs::read_to_string(path).unwrap(), other);
     }
 
     #[test]

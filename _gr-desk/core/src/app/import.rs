@@ -5,10 +5,10 @@
 //! leaves nothing that looks like a photo.
 
 use super::shots::Shot;
-use crate::source::{File, FileKind, Source};
+use crate::source::{file_kind, File, FileKind, Source};
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::io::{self, Read, Write};
+use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
@@ -75,38 +75,81 @@ fn digest_of(path: &Path) -> io::Result<u128> {
 }
 
 /// Whether the file at `path` starts and ends as `file` does. Asked only of
-/// files with the same name and size, which for a photo settles it.
+/// files with the same size, which for a photo settles it.
 fn is_same(source: &dyn Source, file: &File, path: &Path) -> io::Result<bool> {
     const ENDS: u64 = 64 * 1024;
-    let here = crate::source::folder::Folder::at(path.parent().unwrap_or(path));
-    let there = File { handle: path.to_string_lossy().into_owned(), ..file.clone() };
+    let mut there = fs::File::open(path)?;
+    let mut part = |at: u64| -> io::Result<Vec<u8>> {
+        let mut out = Vec::new();
+        there.seek(SeekFrom::Start(at))?;
+        (&mut there).take(ENDS).read_to_end(&mut out)?;
+        Ok(out)
+    };
     let tail = file.size.saturating_sub(ENDS);
-    Ok(source.read_fully(file, 0, ENDS)? == here.read_fully(&there, 0, ENDS)?
-        && source.read_fully(file, tail, ENDS)? == here.read_fully(&there, tail, ENDS)?)
+    Ok(source.read_fully(file, 0, ENDS)? == part(0)? && source.read_fully(file, tail, ENDS)? == part(tail)?)
 }
 
-/// Copies one file into `folder`, telling `moved` about every piece. `None`
-/// when `stop` was set before it was done.
+/// The photos and movies called `name` in `folder`, whatever they end in.
+fn called<'a>(folder: &'a Path, name: &'a str) -> impl Iterator<Item = (FileKind, PathBuf, u64)> + 'a {
+    const ENDINGS: [&str; 10] = ["JPG", "jpg", "JPEG", "jpeg", "DNG", "dng", "MOV", "mov", "MP4", "mp4"];
+    ENDINGS.iter().filter_map(move |ending| {
+        let file = format!("{name}.{ending}");
+        let path = folder.join(&file);
+        Some((file_kind(&file)?, path.clone(), fs::metadata(path).ok()?.len()))
+    })
+}
+
+/// What the files of a shot are called in `folder`: what the camera calls them,
+/// or with a number where another shot has that name. The camera's counter goes
+/// round, and two cameras may share the folder. A shot has one name: numbered
+/// file by file, its raw file could end up beside another's JPEG and pass for
+/// the other half of it.
+pub fn name_for(source: &dyn Source, shot: &Shot, folder: &Path) -> io::Result<String> {
+    let mut number = 0;
+    loop {
+        let name = if number == 0 { shot.stem.clone() } else { format!("{}-{number}", shot.stem) };
+        let there: Vec<_> = called(folder, &name).collect();
+        let mut own = false;
+        for (kind, path, size) in &there {
+            if let Some(file) = shot.file(*kind).filter(|f| f.size == *size) {
+                own |= is_same(source, file, path)?;
+            }
+        }
+        if own || there.is_empty() {
+            return Ok(name);
+        }
+        number += 1;
+    }
+}
+
+/// Copies one file of a shot into `folder` under the name `name_for` gave the
+/// shot, telling `moved` about every piece. `None` when `stop` was set before
+/// it was done.
 pub fn copy(
     source: &dyn Source,
     file: &File,
     folder: &Path,
+    name: &str,
     stop: &AtomicBool,
     moved: &mut dyn FnMut(u64),
 ) -> io::Result<Option<Copied>> {
     fs::create_dir_all(folder)?;
-    let (stem, ending) = file.name.rsplit_once('.').unwrap_or((&file.name, ""));
-    let mut to = folder.join(&file.name);
-    let mut number = 1;
+    let ending = file.name.rsplit_once('.').map_or("", |s| s.1);
+    let mut to = folder.join(format!("{name}.{ending}"));
+    let mut number = 0;
+    // The name is this shot's, so a file there is its own, or was and has been
+    // changed since. That one is kept too.
     while let Ok(there) = fs::metadata(&to) {
         if there.len() == file.size && is_same(source, file, &to)? {
             moved(file.size);
             return Ok(Some(Copied::Already(to)));
         }
-        // Another photo with this name: the camera's counter has been round,
-        // or two cameras share the folder.
-        to = folder.join(format!("{stem}-{number}.{ending}"));
         number += 1;
+        to = folder.join(format!("{name}-{number}.{ending}"));
+        while !to.exists() && called(folder, &format!("{name}-{number}")).next().is_some() {
+            number += 1;
+            to = folder.join(format!("{name}-{number}.{ending}"));
+        }
     }
 
     let part = folder.join(format!(".{}.part", file.name));
@@ -200,6 +243,18 @@ mod tests {
         (Cable { bytes, breaks_at: None, reads: Mutex::new(0) }, file)
     }
 
+    /// Imports one file as a shot of its own.
+    fn copy(
+        source: &Cable,
+        file: &File,
+        folder: &Path,
+        stop: &AtomicBool,
+        moved: &mut dyn FnMut(u64),
+    ) -> io::Result<Option<Copied>> {
+        let shot = crate::app::shots::group(vec![file.clone()]).remove(0);
+        super::copy(source, file, folder, &name_for(source, &shot, folder)?, stop, moved)
+    }
+
     fn photo(seed: u32) -> Vec<u8> {
         (0..5000u32).map(|i| (i.wrapping_mul(seed) >> 3) as u8).collect()
     }
@@ -249,6 +304,56 @@ mod tests {
         assert_eq!(names(dir.path()), ["R0001234-1.JPG", "R0001234.JPG"]);
         assert_eq!(fs::read(dir.path().join("R0001234.JPG")).unwrap(), first.bytes);
         assert_eq!(fs::read(dir.path().join("R0001234-1.JPG")).unwrap(), second.bytes);
+    }
+
+    #[test]
+    fn a_pair_stays_a_pair_beside_another_of_its_name() {
+        let dir = tempfile::tempdir().unwrap();
+        /// Two files, told apart by their ending.
+        struct Pair(Vec<u8>, Vec<u8>);
+        impl Source for Pair {
+            fn info(&self) -> Info {
+                Folder::at(Path::new("/")).info()
+            }
+            fn list(&self, _: &dyn Fn(u8)) -> io::Result<Vec<File>> {
+                Ok(vec![])
+            }
+            fn read(&self, f: &File, offset: u64, length: u64) -> io::Result<Vec<u8>> {
+                let all = if f.name.ends_with("JPG") { &self.0 } else { &self.1 };
+                Ok(all.iter().skip(offset as usize).take(length as usize).copied().collect())
+            }
+        }
+        let pair = |seed| {
+            let source = Pair(photo(seed), photo(seed + 2));
+            let (_, jpeg) = cable(photo(seed));
+            let raw = File { name: "R0001234.DNG".into(), ..jpeg.clone() };
+            (source, crate::app::shots::group(vec![jpeg, raw]).remove(0))
+        };
+        let import = |(source, shot): &(Pair, Shot), only: Option<FileKind>| {
+            let name = name_for(source, shot, dir.path()).unwrap();
+            for (kind, file) in &shot.files {
+                if only.is_none_or(|o| o == *kind) {
+                    super::copy(source, file, dir.path(), &name, &GO, &mut |_| {}).unwrap();
+                }
+            }
+        };
+        let (first, second) = (pair(7), pair(11));
+        import(&first, Some(FileKind::Jpeg));
+        import(&second, None);
+        assert_eq!(names(dir.path()), ["R0001234-1.DNG", "R0001234-1.JPG", "R0001234.JPG"]);
+        // The first one's raw file still finds its own JPEG, and nothing is
+        // copied twice.
+        import(&first, None);
+        import(&second, None);
+        assert_eq!(names(dir.path()).len(), 4);
+        assert_eq!(fs::read(dir.path().join("R0001234.DNG")).unwrap(), first.0 .1);
+
+        // A JPEG that was worked on here is kept, and so is the camera's.
+        fs::write(dir.path().join("R0001234.JPG"), b"cropped").unwrap();
+        import(&first, None);
+        assert_eq!(fs::read(dir.path().join("R0001234.JPG")).unwrap(), b"cropped");
+        assert_eq!(fs::read(dir.path().join("R0001234-2.JPG")).unwrap(), first.0 .0);
+        assert_eq!(names(dir.path()).len(), 5);
     }
 
     #[test]

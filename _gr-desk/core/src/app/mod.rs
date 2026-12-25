@@ -93,6 +93,8 @@ pub struct App {
     library: Mutex<Library>,
     settings: Mutex<Settings>,
     demo: Mutex<Option<demo::Demo>>,
+    /// Set while photos are being removed.
+    removing: AtomicBool,
     /// Set while an import runs; setting it to true stops the import.
     importing: Mutex<Option<Arc<AtomicBool>>>,
     /// Shots marked for removal on each card, worked out when it appears.
@@ -100,6 +102,22 @@ pub struct App {
     /// The Bluetooth link to a camera's Custom slots, while one is open.
     link: Mutex<Option<Box<dyn Link>>>,
     linking: Mutex<Option<Arc<Control>>>,
+}
+
+/// Holds a flag up for as long as something is going on that nothing else may
+/// come between.
+struct Alone<'a>(&'a AtomicBool);
+
+impl<'a> Alone<'a> {
+    fn enter(flag: &'a AtomicBool) -> Option<Self> {
+        (!flag.swap(true, Ordering::SeqCst)).then_some(Alone(flag))
+    }
+}
+
+impl Drop for Alone<'_> {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
 }
 
 pub(crate) fn now() -> String {
@@ -138,6 +156,7 @@ impl App {
         cameras: Box<dyn Cameras>,
         events: Box<dyn Fn(Value) + Send + Sync>,
     ) -> io::Result<Arc<App>> {
+        volumes::quiet();
         std::fs::create_dir_all(&dir)?;
         let settings = store::read_json(&dir.join("settings.json"))?.unwrap_or_default();
         Ok(Arc::new(App {
@@ -150,6 +169,7 @@ impl App {
             library: Mutex::new(Library::open(dir.join("recipes.json"))?),
             settings: Mutex::new(settings),
             demo: Mutex::new(None),
+            removing: AtomicBool::new(false),
             importing: Mutex::new(None),
             pending: Mutex::new(HashMap::new()),
             link: Mutex::new(None),
@@ -192,24 +212,34 @@ impl App {
             cards.push(demo.card());
         }
         let mut out: Vec<(Info, usize)> = infos.into_iter().map(|i| (i, 0)).collect();
-        let mut pending = self.pending.lock().unwrap();
-        pending.retain(|id, _| cards.iter().any(|c| c.info().id == *id));
+        let known: HashMap<String, usize> = {
+            let mut pending = self.pending.lock().unwrap();
+            pending.retain(|id, _| cards.iter().any(|c| c.info().id == *id));
+            pending.clone()
+        };
         for card in cards {
             let info = card.info();
-            let count = *pending.entry(info.id.clone()).or_insert_with(|| self.count_removals(&card));
+            // Counted with nothing locked: it can take a slow card a while, and
+            // someone may be marking photos meanwhile.
+            let count = known.get(&info.id).copied().unwrap_or_else(|| {
+                let count = self.count_removals(&card);
+                *self.pending.lock().unwrap().entry(info.id.clone()).or_insert(count)
+            });
             out.push((info, count));
         }
         out
     }
 
     fn count_removals(&self, source: &dyn Source) -> usize {
-        let marks = self.marks.lock().unwrap();
-        // Listing a card takes a moment, and most have nothing waiting.
-        if !marks.values().any(|(key, mark)| mark.note == Mark::Remove && key.starts_with("card:")) {
+        // Most cards have nothing waiting, and need not be listed for that.
+        let waits =
+            |(key, mark): (&String, &Note<Mark>)| mark.note == Mark::Remove && key.starts_with("card:");
+        if !self.marks.lock().unwrap().values().any(waits) {
             return 0;
         }
-        let files = source.list(&|_| {}).unwrap_or_default();
-        shots::group(files).iter().filter(|s| s.recall(&marks) == Some(Mark::Remove)).count()
+        let shots = shots::group(source.list(&|_| {}).unwrap_or_default());
+        let marks = self.marks.lock().unwrap();
+        shots.iter().filter(|s| s.recall(&marks) == Some(Mark::Remove)).count()
     }
 
     fn find(&self, id: &str) -> Result<Arc<dyn Source>, String> {
@@ -293,6 +323,9 @@ impl App {
                 if self.importing.lock().unwrap().is_some() {
                     return Err("An import is still copying from it. Eject it when that is done.".into());
                 }
+                let Some(_quiet) = Alone::enter(&self.removing) else {
+                    return Err("Photos are still being removed from it. Eject it when that is done.".into());
+                };
                 session.settle();
                 session.source.eject().map_err(say)?;
                 self.handle("close", Value::Null)
@@ -301,12 +334,10 @@ impl App {
             "remove" => self.remove(&args),
             "copies" => {
                 let session = self.current(&args)?;
-                let shots = session.shots.read().unwrap();
                 let numbers: Vec<u32> = arg(&args, "shots")?;
-                Ok(numbers
-                    .iter()
-                    .filter_map(|n| Some(json!([n, shots.get(*n as usize)?.copies()])))
-                    .collect())
+                let shots = session.shots.read().unwrap();
+                let copies = |n: &u32| Some(json!([n, shots.get(*n as usize)?.copies(&*session.source)]));
+                Ok(numbers.iter().filter_map(copies).collect())
             }
             "import.start" => self.import(&args),
             "import.stop" => {
@@ -421,7 +452,9 @@ impl App {
         if let Some(old) = self.session.lock().unwrap().replace(session) {
             old.close();
         }
-        Ok(json!({ "session": number, "source": source.info(), "shots": list, "unseen": source.unseen() }))
+        Ok(
+            json!({ "session": number, "source": source.info(), "shots": list, "unseen": source.unseen(), "skipped": source.skipped() }),
+        )
     }
 
     /// Tells what every shot was taken with, as it is read. The interface asks
@@ -472,6 +505,9 @@ impl App {
         if info.removal == Removal::Never {
             return Err("The camera does not let a computer remove its files. Put the card in a reader to remove them here, or remove them on the camera.".into());
         }
+        let Some(_alone) = Alone::enter(&self.removing) else {
+            return Err("Photos are being removed already.".into());
+        };
         if self.importing.lock().unwrap().is_some() {
             return Err("An import is still running. Remove photos when it is done.".into());
         }
@@ -519,8 +555,14 @@ impl App {
                 changed.push(json!({ "n": n, "gone": true }));
                 continue;
             }
+            // The mark has done its work, and what is left is meant to stay.
+            if shot.mark == Some(Mark::Remove) && !left.iter().any(|(kind, _)| kinds.contains(kind)) {
+                shot.mark = None;
+            }
             shot.files = left;
-            if shot.key() != before.key() {
+            if shot.key() == before.key() {
+                let _ = self.marks.lock().unwrap().set([shot.note(shot.mark)]);
+            } else {
                 // Its JPEG is gone and the raw file speaks for it now.
                 let _ = self.file(&before.key(), Some(shot));
                 session.forget(n);
@@ -551,17 +593,31 @@ impl App {
         let session = self.current(args)?;
         let numbers: Vec<u32> = arg(args, "shots")?;
         let order: Order = arg(args, "order")?;
-        let work: Vec<(u32, Vec<(FileKind, File)>)> = {
+        let on_itself = match session.source.info().kind {
+            _ if !session.source.holds(&order.to) => None,
+            Kind::Card => Some("That folder is on the card itself. Choose one on this computer."),
+            _ => Some("That folder is inside the one with the photos. Choose another."),
+        };
+        if let Some(why) = on_itself {
+            return Err(why.into());
+        }
+        /// One shot, and which of its files are wanted.
+        struct Job {
+            n: u32,
+            shot: Shot,
+            files: Vec<(FileKind, File)>,
+        }
+        let work: Vec<Job> = {
             let shots = session.shots.read().unwrap();
             numbers
                 .iter()
                 .filter_map(|n| Some((*n, shots.get(*n as usize).filter(|s| !s.gone)?)))
-                .map(|(n, s)| (n, order.wants(s).cloned().collect::<Vec<_>>()))
-                .filter(|w| !w.1.is_empty())
+                .map(|(n, s)| Job { n, shot: s.clone(), files: order.wants(s).cloned().collect() })
+                .filter(|job| !job.files.is_empty())
                 .collect()
         };
-        let total_files: usize = work.iter().map(|w| w.1.len()).sum();
-        let total: u64 = work.iter().flat_map(|w| &w.1).map(|f| f.1.size).sum();
+        let total_files: usize = work.iter().map(|job| job.files.len()).sum();
+        let total: u64 = work.iter().flat_map(|job| &job.files).map(|f| f.1.size).sum();
         if total_files == 0 {
             return Err("None of these shots has a file of the chosen kinds.".into());
         }
@@ -573,6 +629,9 @@ impl App {
         let mut running = self.importing.lock().unwrap();
         if running.is_some() {
             return Err("An import is already running.".into());
+        }
+        if self.removing.load(Ordering::SeqCst) {
+            return Err("Photos are being removed. Import when that is done.".into());
         }
         let stop = Arc::new(AtomicBool::new(false));
         *running = Some(stop.clone());
@@ -592,21 +651,28 @@ impl App {
             // What goes wrong again and again is not about the photo: the cable
             // is out, or the disk is gone.
             let mut in_a_row = 0;
-            for (n, files) in &work {
+            for Job { n, shot, files } in &work {
+                // Its files share a folder and a name, whatever each says.
+                let folder = order.folder(shot.taken());
+                let name = import::name_for(&*session.source, shot, &folder);
                 let mut copies = BTreeMap::new();
                 let mut ended = false;
                 for (kind, file) in files {
                     let before = moved;
-                    let folder = order.folder(file.taken.as_deref());
-                    let result = import::copy(&*session.source, file, &folder, &stop, &mut |bytes| {
-                        moved += bytes;
-                        if last.elapsed() > Duration::from_millis(80) {
-                            last = Instant::now();
-                            tell(json!({
-                                "state": "running", "done": done, "moved": moved, "name": file.name,
-                            }));
+                    let result = match &name {
+                        Ok(name) => {
+                            import::copy(&*session.source, file, &folder, name, &stop, &mut |bytes| {
+                                moved += bytes;
+                                if last.elapsed() > Duration::from_millis(80) {
+                                    last = Instant::now();
+                                    tell(json!({
+                                        "state": "running", "done": done, "moved": moved, "name": file.name,
+                                    }));
+                                }
+                            })
                         }
-                    });
+                        Err(e) => Err(io::Error::new(e.kind(), e.to_string())),
+                    };
                     match result {
                         Ok(Some(copied)) => {
                             let path = match copied {

@@ -181,6 +181,51 @@ await step('keys mark one photo or several', async () => {
   expect((await page.locator('.cell.picked').count()) === 0, 'none is selected');
 });
 
+const picked = async () => (await page.locator('.cell.picked .cap').allInnerTexts()).map((t) => /\d{3}-(\d{4})/.exec(t)[1]).join();
+const marks = (mark) => page.locator(`.cell[data-mark=${mark}]`).count();
+
+await step('the mouse picks what was clicked, and nothing else', async () => {
+  await cell('101-0446').click();
+  await cell('101-0447').click({ modifiers: ['ControlOrMeta'] });
+  await cell('101-0448').click({ modifiers: ['ControlOrMeta'] });
+  expect((await picked()) === '0446,0447,0448', `one by one: ${await picked()}`);
+  await cell('101-0447').click({ modifiers: ['ControlOrMeta'] });
+  expect((await picked()) === '0446,0448', `one taken out again: ${await picked()}`);
+  await cell('101-0445').click();
+  await cell('101-0447').click({ modifiers: ['Shift'] });
+  expect((await picked()) === '0445,0446,0447', `from one to another: ${await picked()}`);
+  await press('Escape');
+});
+
+await step('a mark goes to photos in view only', async () => {
+  // What a filter hides is no longer picked, however it was.
+  await button('Undecided', true).click();
+  await cell('101-0445').click();
+  await cell('101-0447').click({ modifiers: ['Shift'] });
+  await press('p');
+  await tally(3, 2);
+  await press('Shift+ArrowRight', 'x');
+  await tally(3, 4);
+  await press('ControlOrMeta+a', 'u');
+  await button('All', true).click();
+  await tally(3, 4);
+  // Picking some, then looking at another, means the other.
+  await cell('101-0445').click();
+  await cell('101-0447').click({ modifiers: ['Shift'] });
+  await press('Enter', 'ArrowRight', 'Escape');
+  await page.locator('.contact').waitFor();
+  await press('u');
+  await tally(3, 3);
+  await press('ControlOrMeta+a', 'u');
+  await tally(0, 0);
+  await press('Escape');
+  // Back to how the last step left it.
+  await cell('101-0449').click();
+  await press('Shift+ArrowLeft', 'x', 'Escape');
+  await tally(0, 2);
+  await cell('101-0450').click();
+});
+
 await step('the viewer marks, zooms and compares', async () => {
   await press('Enter');
   await page.locator('.viewer').waitFor();
@@ -324,6 +369,38 @@ await step('only the RAW files can go', async () => {
   await tally(1, 0);
   await allShown();
 });
+
+await step('an answer that comes late is not taken for one about another card', async () => {
+  // The card drops out while photos are being removed from it, and is opened
+  // again before the answer is there.
+  let arrived;
+  let release;
+  const removed = new Promise((r) => (arrived = r));
+  const gate = new Promise((r) => (release = r));
+  await page.route('**/call/remove', async (route) => {
+    const response = await route.fetch();
+    arrived();
+    await gate;
+    await route.fulfill({ response });
+  });
+  await cell('101-0445').click();
+  await press('x');
+  await button('Remove 1…').click();
+  await page.getByRole('dialog').getByRole('button', { name: /^Remove 1 shot/ }).click();
+  await removed;
+  await press('Escape', 'Escape', 'Escape');
+  await page.waitForTimeout(150);
+  expect(await page.getByRole('dialog').isVisible(), 'a busy dialog stays open');
+  const ask = (name) => page.evaluate((name) => fetch(`/call/${name}`, { method: 'POST', body: '{}' }).then((r) => r.json()), name);
+  await ask('demo.stop');
+  await button('Try it without a camera').click();
+  await button(/Demo card/).click();
+  await page.locator('.tally', { hasText: '44 undecided' }).waitFor();
+  release();
+  await says('removed');
+  await page.locator('.tally', { hasText: '44 undecided' }).waitFor();
+  await page.unroute('**/call/remove');
+}, true);
 
 await step('a recipe is made on a photo, and kept', async () => {
   // A colourful one to look at.

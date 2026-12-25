@@ -83,3 +83,12 @@ export function neighbour(rows: Row[], from: number | null, dx: number, dy: numb
   const next = lines[line + dy];
   return next ? next[Math.min(column, next.length - 1)]!.n : from;
 }
+
+/** The shot to go on to from one, when some leave the sheet: the next that
+ *  stays, or the last one before. */
+export function onward(shots: Shot[], leaving: number[], from: number | null): number | null {
+  const gone = new Set(leaving);
+  const at = shots.findIndex((s) => s.n === from);
+  const stays = (s: Shot): boolean => !gone.has(s.n);
+  return (shots.slice(at + 1).find(stays) ?? shots.slice(0, at + 1).findLast(stays))?.n ?? null;
+}

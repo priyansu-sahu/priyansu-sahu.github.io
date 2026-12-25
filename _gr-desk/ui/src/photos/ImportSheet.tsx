@@ -24,7 +24,7 @@ export function ImportSheet({ desk, shots, given, onClose }: {
     given: given ?? [],
     keep: live.filter((s) => s.mark === 'keep'),
     new: live.filter((s) => s.mark !== 'remove' && s.files.some((f) => !f.imported && settings.kinds.includes(f.kind))),
-    picked: live.filter((s) => desk.picked.has(s.n)),
+    picked: shots.filter((s) => desk.picked.has(s.n)),
     shown: shots,
   };
   const names: Record<Which, string> = {
