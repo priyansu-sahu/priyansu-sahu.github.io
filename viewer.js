@@ -183,6 +183,8 @@
     image.src = pageFile(item);
     image.alt = item.querySelector('img').alt;
     caption.replaceChildren.apply(caption, captionOf(item).cloneNode(true).childNodes);
+    // one count for each photo looked at: see count.js. Nothing is sent where that script is blocked.
+    if (window.goatcounter && goatcounter.count) goatcounter.count({ path: 'photo/' + address(item).slice(1), title: caption.textContent.trim(), event: true });
 
     const list = listWith(item);
     const at = list.indexOf(item);

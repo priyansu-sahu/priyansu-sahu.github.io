@@ -34,6 +34,15 @@ A wide photo with a row to itself is shown larger than its 1600px file on sharp 
 
 The header, the footer, the security tags and the photo viewer's markup live in `_partials/`. Edit them there, then run `npm run sync` to copy them into every page, including new posts.
 
+## Visitor counts
+
+Every page sends one small count to GoatCounter (<https://priontherun.goatcounter.com>): the page, its title, where the visitor came from and their screen width. It sets no cookies. Opening a photo and choosing a place are counted too, as events named like `photo/R0003093` and `place/kyoto`.
+
+- The tag, and the one outside address the security line lets pages talk to, are in `_partials/meta.html`.
+- `count.js` is an unchanged copy of <https://gc.zgo.at/count.js>, kept here so that no page loads a script from another site.
+- To leave your own visits out, open `priontherun.com/#toggle-goatcounter` once in each of your browsers.
+- A copy of the site on your own computer counts nothing: the script skips `localhost`.
+
 ## Publishing
 
 The tool only writes files locally; it never commits or pushes. When the preview looks right, push the way you normally do (or ask Claude). GitHub Pages rebuilds in ~1–2 min.

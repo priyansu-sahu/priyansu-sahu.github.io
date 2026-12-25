@@ -148,7 +148,11 @@
   // choosing the active place again brings everything back
   chips.forEach(function (c) {
     const loc = c.getAttribute('data-filter');
-    c.addEventListener('click', function () { apply(loc === place ? 'all' : loc, true); });
+    c.addEventListener('click', function () {
+      apply(loc === place ? 'all' : loc, true);
+      // one count for each place chosen: see count.js
+      if (place !== 'all' && window.goatcounter && goatcounter.count) goatcounter.count({ path: 'place/' + place, title: place, event: true });
+    });
   });
 
   // a place's own address, such as /gallery/#east-sussex
