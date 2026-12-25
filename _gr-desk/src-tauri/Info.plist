@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSBluetoothAlwaysUsageDescription</key>
+  <string>To send a recipe to your GR IV's Custom slots.</string>
+  <key>NSRemovableVolumesUsageDescription</key>
+  <string>To show, import and remove the photos on your camera's card.</string>
+  <key>NSPhotoLibraryUsageDescription</key>
+  <string>To reach a camera on a USB cable. Your photo library is not read.</string>
+  <key>NSCameraUsageDescription</key>
+  <string>To reach a camera on a USB cable. Nothing is recorded.</string>
+</dict>
+</plist>

@@ -1,0 +1,21 @@
+[package]
+name = "gr-desk"
+description = "A desktop app for the RICOH GR IV"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+gr-desk-core = { path = "../core" }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+
+[target.'cfg(windows)'.dependencies]
+tauri-plugin-single-instance = "2"
