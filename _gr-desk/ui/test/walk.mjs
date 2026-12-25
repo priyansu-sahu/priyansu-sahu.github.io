@@ -40,7 +40,8 @@ let page;
 if (inApp) {
   for (let i = 0; !browser; i++) {
     browser = await playwright.chromium.connectOverCDP(`http://127.0.0.1:${port}`).catch((e) => {
-      if (i > 60) throw e;
+      if (i > 120) throw e;
+      if (child.exitCode !== null) throw new Error(`the app ended with ${child.exitCode}`);
     });
     if (!browser) await new Promise((r) => setTimeout(r, 500));
   }
@@ -138,7 +139,14 @@ const card = join(home, 'demo/card');
 const imports = join(dir, 'Pictures');
 
 await step('the first screen says what to connect', async () => {
-  if (!inApp) await page.goto(`http://127.0.0.1:${port}/`);
+  if (inApp) {
+    // The dialog that asks for a folder is Windows' own, so the answer is given
+    // another way, and the app reads it as it would after a restart.
+    await page.evaluate((importTo) => window.__TAURI_INTERNALS__.invoke('call', { name: 'settings', args: { importTo } }), imports);
+    await page.reload();
+  } else {
+    await page.goto(`http://127.0.0.1:${port}/`);
+  }
   await page.getByText('Connect your GR IV with its USB-C cable').waitFor();
   await shot('01-connect');
   await button('Try it without a camera').click();
@@ -223,36 +231,50 @@ await step('the camera’s refusal is explained, with what to do', async () => {
   await sheet.getByText('does not let a computer remove').waitFor();
   await sheet.getByText('On the card: 2 shots').waitFor();
   await sheet.getByText('own memory: 1 shot').waitFor();
+  await sheet.getByText('3 shots are not on this computer').waitFor();
   await page.waitForTimeout(200);
   await shot('07-refused');
-  await sheet.getByRole('button', { name: 'Done' }).click();
 });
 
-await step('an import copies, checks and says so', async () => {
-  if (inApp) {
-    // The dialog is Windows' own, so its answer is given another way, and the
-    // app reads it as it would after a restart.
-    await page.evaluate((importTo) => window.__TAURI_INTERNALS__.invoke('call', { name: 'settings', args: { importTo } }), imports);
-    await page.reload();
-    await button(/RICOH GR IV/).click();
-    await page.getByText('48 shots').waitFor();
-  }
-  await button('Import…').click();
+await step('what else is in the camera’s memory is imported, and then it may be cleared', async () => {
   const sheet = page.getByRole('dialog');
-  await sheet.getByRole('button', { name: /All shown 48/ }).click();
+  await sheet.getByRole('button', { name: 'Import them…' }).click();
+  await sheet.getByText('so that nothing is lost').waitFor();
   if (!inApp) {
     answers.push(imports);
     await sheet.getByRole('button', { name: 'Choose…' }).click();
   }
+  await sheet.getByText('Pictures').waitFor();
+  await sheet.getByRole('button', { name: /^Import 4 files/ }).click();
+  await says('4 files imported and checked');
+  const [some] = files(imports);
+  await button(/^Remove 3/).click();
+  await sheet.getByText('The other 3 shots in there are on this computer').waitFor();
+  await page.waitForTimeout(200);
+  await shot('07-cleared');
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  // A copy that is thrown away afterwards counts no longer.
+  const kept = readFileSync(join(imports, some));
+  rmSync(join(imports, some));
+  await button(/^Remove 3/).click();
+  await sheet.getByText('1 shot is not on this computer').waitFor();
+  await sheet.getByRole('button', { name: 'Done' }).click();
+  writeFileSync(join(imports, some), kept);
+});
+
+await step('an import copies, checks and says so', async () => {
+  await button('Import…').click();
+  const sheet = page.getByRole('dialog');
+  await sheet.getByRole('button', { name: /All shown 48/ }).click();
   await sheet.getByText('Pictures').waitFor();
   // RAW files stay behind, for the next step to notice.
   await sheet.getByLabel('RAW').uncheck();
   await page.waitForTimeout(100);
   await shot('08-import');
   await sheet.getByRole('button', { name: /^Import 48 files/ }).click();
-  await says('48 files imported and checked');
+  await says('45 files imported and checked, 3 already there');
   await shot('09-imported');
-  const there = files(imports);
+  const there = files(imports).filter((f) => f.endsWith('.JPG'));
   expect(there.length === 48 && there.every((f) => /^2026\/2026-12-\d\d\/R\d{7}\.JPG$/.test(f)), there.slice(0, 4).join());
 });
 
@@ -274,7 +296,7 @@ await step('removing says what is nowhere else, and removes just that', async ()
   await button(new RegExp(`^Remove ${marked}`)).click();
   const sheet = page.getByRole('dialog');
   await sheet.getByText('This cannot be undone.').waitFor();
-  await sheet.getByText(/RAW files? has not been imported|RAW files (has|have) (not )?been imported/).waitFor();
+  await sheet.getByText(/RAW file.* on this computer/).waitFor();
   await page.waitForTimeout(200);
   await shot('11-remove');
   await sheet.getByRole('button', { name: /^Remove 3 shots/ }).click();

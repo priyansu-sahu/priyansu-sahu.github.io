@@ -34,10 +34,13 @@ What GR Desk does:
 - Marks made over the cable are remembered by folder, file name and size. When
   the card shows up in a reader, GR Desk says how many photos wait there, and
   removes them after asking once.
-- Photos in the camera's own memory (about 53 GB on a GR IV) never appear on a
-  card. For those it shows which ones you marked, so you can remove them on the
-  camera. The other way is Image Copy in the camera's menu: copy them to the
-  card and remove them there.
+- Photos in the camera's own memory (about 53 GB on a GR IV) never come near a
+  reader, and only the camera can remove them. The quickest way is to clear that
+  memory in one go: MENU, E1, Format, Internal Memory. [7] GR Desk first looks
+  for a copy of everything else in there on this computer, and offers to import
+  what has none. To remove just a few, it shows which ones you marked: in
+  playback press − to see many at once, press Fn/Delete, pick them and choose
+  Execute.
 - A photo protected on the camera is never removed.
 - What is removed from a card is gone for good, and the space is free at once. On
   an ordinary drive or folder it goes to the trash.
@@ -108,6 +111,8 @@ Ricoh's pages were read through search results and not opened directly.
 5. GR Photo, [Pairing, section (a)](https://github.com/jeph/gr-photo/blob/2576bf0/research/protocol/firmware-bonding.md)
 6. Rich Adams, [ricoh-gr3-metadata](https://github.com/richadams/ricoh-gr3-metadata)
 
-Also: Ricoh's [GR IV specifications](https://www.ricoh-imaging.co.jp/english/products/gr-4/spec/),
-[operating manual](https://www.ricoh-imaging.co.jp/resources/english/support/man-pdf/gr-4_en.pdf)
+7. Ricoh Imaging, [GR IV operating manual](https://www.ricoh-imaging.co.jp/resources/english/support/man-pdf/gr-4_en.pdf);
+   the menus in this file and in the app are from it
+
+Also: Ricoh's [GR IV specifications](https://www.ricoh-imaging.co.jp/english/products/gr-4/spec/)
 and [Image Control in GR WORLD](https://www.ricoh-imaging.co.jp/english/products/app/gr-world/imagecontrol/).

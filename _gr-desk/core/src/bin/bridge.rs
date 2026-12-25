@@ -74,7 +74,9 @@ fn answer(mut request: Request, app: &Arc<App>, mail: &Mail) {
         let new = json!({ "had": events.len(), "events": events.get(had..).unwrap_or_default() }).to_string();
         drop(events);
         request.respond(Response::from_string(new).with_header(kind("application/json")))
-    } else if let Some(picture) = url.strip_prefix("/picture/").and_then(|p| app.picture(p)) {
+    } else if let Some(picture) =
+        url.strip_prefix("/picture/").and_then(|p| app.picture(p.split('?').next().unwrap_or(p)))
+    {
         request.respond(Response::from_data(picture.bytes.to_vec()).with_header(kind(picture.mime)))
     } else if let Some((mime, bytes)) = built(&url) {
         request.respond(Response::from_data(bytes).with_header(kind(mime)))

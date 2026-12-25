@@ -138,20 +138,23 @@ jobs:
           $app = "$env:LOCALAPPDATA\GR Desk\gr-desk.exe"
           Get-Item $app
           "GR_DESK_APP=$app" >> $env:GITHUB_ENV
-      - name: Walk through the installed app
-        run: npm run walk -- app shots
       - name: Look at the app
         shell: pwsh
         run: |
           Set-DisplayResolution -Width 1920 -Height 1080 -Force
+          $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
           Start-Process $env:GR_DESK_APP
-          Start-Sleep 8
+          Start-Sleep 12
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $picture = New-Object System.Drawing.Bitmap $screen.Width, $screen.Height
           [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen(0, 0, 0, 0, $picture.Size)
           $picture.Save("$PWD\shots\windows-window.png")
-          Get-Process gr-desk
+          Get-CimInstance Win32_Process -Filter "name='msedgewebview2.exe'" | Select-Object -First 1 -ExpandProperty CommandLine
+          curl.exe -s http://127.0.0.1:9333/json/version
+          Get-Process gr-desk | Stop-Process -PassThru
+      - name: Walk through the installed app
+        run: npm run walk -- app shots
       - uses: actions/upload-artifact@v6
         with:
           name: GR Desk for Windows

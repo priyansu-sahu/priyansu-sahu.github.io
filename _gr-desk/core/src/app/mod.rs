@@ -23,7 +23,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use session::Session;
 use shots::{Import, Shot};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
@@ -299,6 +299,15 @@ impl App {
             }
             "mark" => self.mark(&args),
             "remove" => self.remove(&args),
+            "copies" => {
+                let session = self.current(&args)?;
+                let shots = session.shots.read().unwrap();
+                let numbers: Vec<u32> = arg(&args, "shots")?;
+                Ok(numbers
+                    .iter()
+                    .filter_map(|n| Some(json!([n, shots.get(*n as usize)?.copies()])))
+                    .collect())
+            }
             "import.start" => self.import(&args),
             "import.stop" => {
                 if let Some(stop) = &*self.importing.lock().unwrap() {
@@ -584,8 +593,7 @@ impl App {
             // is out, or the disk is gone.
             let mut in_a_row = 0;
             for (n, files) in &work {
-                let mut to = String::new();
-                let mut kinds = Vec::new();
+                let mut copies = BTreeMap::new();
                 let mut ended = false;
                 for (kind, file) in files {
                     let before = moved;
@@ -611,8 +619,7 @@ impl App {
                                     path
                                 }
                             };
-                            to = path.to_string_lossy().into_owned();
-                            kinds.push(*kind);
+                            copies.insert(*kind, path);
                             in_a_row = 0;
                         }
                         Ok(None) => {
@@ -631,15 +638,12 @@ impl App {
                         break;
                     }
                 }
-                if !kinds.is_empty() {
+                if !copies.is_empty() {
                     let mut shots = session.shots.write().unwrap();
                     let shot = &mut shots[*n as usize];
-                    if let Some(earlier) = &shot.imported {
-                        kinds.extend(&earlier.kinds);
-                    }
-                    kinds.sort();
-                    kinds.dedup();
-                    shot.imported = Some(Import { at: now(), to, kinds });
+                    let mut files = shot.imported.take().map(|i| i.files).unwrap_or_default();
+                    files.extend(copies);
+                    shot.imported = Some(Import { at: now(), files });
                     let _ = app.imports.lock().unwrap().set([(shot.key(), shot.imported.clone())]);
                     tell(
                         json!({ "state": "shot", "shot": shot_json(*n, shot), "done": done, "moved": moved }),
@@ -795,7 +799,7 @@ fn shot_json(n: u32, s: &Shot) -> Value {
         "files": s.files.iter().map(|(k, f)| json!({
             "kind": k,
             "size": f.size,
-            "imported": s.imported.as_ref().is_some_and(|i| i.kinds.contains(k)),
+            "imported": s.imported.as_ref().is_some_and(|i| i.files.contains_key(k)),
         })).collect::<Vec<_>>(),
         "size": s.size(),
         "taken": s.taken(),

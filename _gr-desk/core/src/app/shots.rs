@@ -3,6 +3,7 @@
 use crate::source::{file_kind, File, FileKind, Memory};
 use serde::Serialize;
 use std::collections::BTreeMap;
+use std::path::PathBuf;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, serde::Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -11,14 +12,13 @@ pub enum Mark {
     Remove,
 }
 
-/// The last time files of a shot were copied to this computer, and which kinds
-/// have been so far. Someone who imports only JPEGs still has raw files that
-/// are nowhere else.
+/// The last time files of a shot were copied to this computer, and where each
+/// went. Someone who imports only JPEGs still has raw files that are nowhere
+/// else.
 #[derive(Clone, Debug, PartialEq, Serialize, serde::Deserialize)]
 pub struct Import {
     pub at: String,
-    pub to: String,
-    pub kinds: Vec<FileKind>,
+    pub files: BTreeMap<FileKind, PathBuf>,
 }
 
 #[derive(Clone, Debug)]
@@ -48,6 +48,16 @@ impl Shot {
 
     pub fn size(&self) -> u64 {
         self.files.iter().map(|f| f.1.size).sum()
+    }
+
+    /// The files whose copies are where they were put, whole. A copy may have
+    /// been moved or thrown away since.
+    pub fn copies(&self) -> Vec<FileKind> {
+        let whole = |kind: &FileKind, size: u64| {
+            let copy = self.imported.as_ref().and_then(|i| i.files.get(kind));
+            copy.and_then(|path| std::fs::metadata(path).ok()).is_some_and(|m| m.len() == size)
+        };
+        self.files.iter().filter(|(kind, file)| whole(kind, file.size)).map(|f| f.0).collect()
     }
 
     pub fn taken(&self) -> Option<&str> {

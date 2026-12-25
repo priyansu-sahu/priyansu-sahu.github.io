@@ -4,6 +4,7 @@ import { Battery, Icon, Pick, Select } from '../parts';
 import { closeSource, eject, noFilter, set, setDesk, useStore, type Desk, type Filter } from '../store';
 import { baseOf, lookKey as keyOf } from '../recipes/look';
 import { call } from '../api';
+import type { Shot } from '../types';
 import { Connect } from './Connect';
 import { Contact } from './Contact';
 import { ImportSheet } from './ImportSheet';
@@ -19,6 +20,7 @@ export function Photos() {
 
 function Open({ desk }: { desk: Desk }) {
   const [sheet, setSheet] = useState<'import' | 'remove' | null>(null);
+  const [given, setGiven] = useState<Shot[]>();
   const shots = useMemo(() => shown(desk), [desk.shots, desk.metas, desk.filter]);
   const live = useMemo(() => desk.shots.filter((s) => !s.gone), [desk.shots]);
   const keep = live.filter((s) => s.mark === 'keep').length;
@@ -43,10 +45,21 @@ function Open({ desk }: { desk: Desk }) {
         <button type="button" className="button" disabled={remove === 0} onClick={() => setSheet('remove')}>
           {remove ? `Remove ${remove}…` : 'Remove…'}
         </button>
-        <button type="button" className="button main" disabled={live.length === 0} onClick={() => setSheet('import')}>Import…</button>
+        <button type="button" className="button main" disabled={live.length === 0} onClick={() => (setGiven(undefined), setSheet('import'))}>Import…</button>
       </div>
-      {sheet === 'import' && <ImportSheet desk={desk} shots={shots} onClose={() => setSheet(null)} />}
-      {sheet === 'remove' && <RemoveSheet desk={desk} onClose={() => setSheet(null)} />}
+      {sheet === 'import' && (
+        <ImportSheet desk={desk} shots={shots} {...(given ? { given } : {})} onClose={() => setSheet(null)} />
+      )}
+      {sheet === 'remove' && (
+        <RemoveSheet
+          desk={desk}
+          onClose={() => setSheet(null)}
+          onImport={(some) => {
+            setGiven(some);
+            setSheet('import');
+          }}
+        />
+      )}
     </div>
   );
 }

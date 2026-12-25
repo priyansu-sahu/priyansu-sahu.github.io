@@ -5,29 +5,38 @@ import { Pick, Sheet } from '../parts';
 import { attempt, saveSettings, useStore, type Desk } from '../store';
 import type { FileKind, Layout, Shot } from '../types';
 
-type Which = 'keep' | 'new' | 'picked' | 'shown';
+type Which = 'given' | 'keep' | 'new' | 'picked' | 'shown';
 
 const layouts: readonly (readonly [Layout, string])[] = [['year', 'Year and day'], ['day', 'Day'], ['flat', 'None']];
 const kindNames: readonly (readonly [FileKind, string])[] = [['jpeg', 'JPEG'], ['raw', 'RAW'], ['movie', 'Movies']];
 
-export function ImportSheet({ desk, shots, onClose }: { desk: Desk; shots: Shot[]; onClose: () => void }) {
+export function ImportSheet({ desk, shots, given, onClose }: {
+  desk: Desk;
+  shots: Shot[];
+  /** Shots to be imported whole, so that the camera can be cleared. */
+  given?: Shot[];
+  onClose: () => void;
+}) {
   const settings = useStore((s) => s.settings);
+  const kinds: FileKind[] = given ? ['jpeg', 'raw', 'movie'] : settings.kinds;
   const live = desk.shots.filter((s) => !s.gone);
   const sets: Record<Which, Shot[]> = {
+    given: given ?? [],
     keep: live.filter((s) => s.mark === 'keep'),
     new: live.filter((s) => s.mark !== 'remove' && s.files.some((f) => !f.imported && settings.kinds.includes(f.kind))),
     picked: live.filter((s) => desk.picked.has(s.n)),
     shown: shots,
   };
   const names: Record<Which, string> = {
+    given: 'In the camera’s memory',
     keep: 'Marked keep',
     new: 'Not imported yet',
     picked: 'Selected',
     shown: 'All shown',
   };
-  const [which, setWhich] = useState<Which>(sets.picked.length ? 'picked' : sets.keep.length ? 'keep' : 'new');
+  const [which, setWhich] = useState<Which>(given ? 'given' : sets.picked.length ? 'picked' : sets.keep.length ? 'keep' : 'new');
   const chosen = sets[which];
-  const files = chosen.flatMap((s) => s.files).filter((f) => settings.kinds.includes(f.kind));
+  const files = chosen.flatMap((s) => s.files).filter((f) => kinds.includes(f.kind));
   const bytes = files.reduce((sum, f) => sum + f.size, 0);
   const has = (kind: FileKind): boolean => live.some((s) => s.files.some((f) => f.kind === kind));
 
@@ -43,7 +52,7 @@ export function ImportSheet({ desk, shots, onClose }: { desk: Desk; shots: Shot[
       call('import.start', {
         session: desk.session,
         shots: chosen.map((s) => s.n),
-        order: { to, layout: settings.layout, kinds: settings.kinds },
+        order: { to, layout: settings.layout, kinds },
       }).then(() => true),
     );
     if (started) onClose();
@@ -68,14 +77,15 @@ export function ImportSheet({ desk, shots, onClose }: { desk: Desk; shots: Shot[
         <Pick
           label="Photos"
           value={which}
-          options={(['picked', 'keep', 'new', 'shown'] as const)
+          options={(given ? (['given'] as const) : (['picked', 'keep', 'new', 'shown'] as const))
             .filter((w) => w !== 'picked' || sets.picked.length > 0)
             .map((w) => [w, `${names[w]} ${sets[w].length}`] as const)}
           onPick={setWhich}
         />
         <span className="name">Files</span>
         <span className="checks">
-          {kindNames.filter(([k]) => has(k)).map(([kind, name]) => (
+          {given && 'All of them, so that nothing is lost'}
+          {!given && kindNames.filter(([k]) => has(k)).map(([kind, name]) => (
             <label key={kind} className="check">
               <input
                 type="checkbox"

@@ -192,7 +192,16 @@ fn a_shot_counts_as_imported_file_by_file() {
 
     // Known again after opening the card anew.
     let card = desk.ask("open", json!({ "id": sources[1]["id"] }));
-    assert_eq!(card["shots"][pair as usize]["files"][1]["imported"], true);
+    let shot = &card["shots"][pair as usize];
+    assert_eq!(shot["files"][1]["imported"], true);
+
+    // Having been imported is one thing, and still being there another.
+    let copies = || desk.ask("copies", json!({ "session": card["session"], "shots": [pair, pair + 1] }));
+    assert_eq!(copies(), json!([[pair, ["jpeg", "raw"]], [pair + 1, []]]));
+    let copy = |ending: &str| to.join(format!("{}.{ending}", shot["stem"].as_str().unwrap()));
+    std::fs::remove_file(copy("DNG")).unwrap();
+    std::fs::write(copy("JPG"), b"cut short").unwrap();
+    assert_eq!(copies()[0], json!([pair, []]));
 }
 
 #[test]

@@ -1,21 +1,48 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { call, picture } from '../api';
 import { count, number, size } from '../format';
 import { Pick, Sheet } from '../parts';
 import { attempt, noFilter, openSource, set, setDesk, tell, useStore, type Desk } from '../store';
 import type { FileKind, Shot } from '../types';
 
-export function RemoveSheet({ desk, onClose }: { desk: Desk; onClose: () => void }) {
+export function RemoveSheet({ desk, onClose, onImport }: {
+  desk: Desk;
+  onClose: () => void;
+  /** Asks for these to be imported first. */
+  onImport: (shots: Shot[]) => void;
+}) {
   const shots = desk.shots.filter((s) => !s.gone && s.mark === 'remove');
   return desk.source.removal === 'never' ? (
-    <OnCamera shots={shots} desk={desk} onClose={onClose} />
+    <OnCamera shots={shots} desk={desk} onClose={onClose} onImport={onImport} />
   ) : (
     <Remove shots={shots} desk={desk} onClose={onClose} />
   );
 }
 
+/** The files of these shots that are on this computer now, and not only were
+ *  imported once. `null` until they have been looked for. */
+function useCopies(desk: Desk, shots: Shot[]): Map<number, FileKind[]> | null {
+  const [found, setFound] = useState<Map<number, FileKind[]> | null>(null);
+  useEffect(() => {
+    let current = true;
+    const numbers = shots.map((s) => s.n);
+    void attempt(() => call<[number, FileKind[]][]>('copies', { session: desk.session, shots: numbers })).then((r) => {
+      if (current && r) setFound(new Map(r));
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
+  return found;
+}
+
 /** The camera refuses, so this says how to finish. */
-function OnCamera({ shots, desk, onClose }: { shots: Shot[]; desk: Desk; onClose: () => void }) {
+function OnCamera({ shots, desk, onClose, onImport }: {
+  shots: Shot[];
+  desk: Desk;
+  onClose: () => void;
+  onImport: (shots: Shot[]) => void;
+}) {
   const demoCard = useStore((s) => s.sources.find((o) => o.demo && o.kind === 'card'));
   const card = shots.filter((s) => !s.internal);
   const internal = shots.filter((s) => s.internal);
@@ -53,21 +80,57 @@ function OnCamera({ shots, desk, onClose }: { shots: Shot[]; desk: Desk; onClose
           <p className="quiet">Put the microSD card in a reader. GR Desk recognises these photos and offers to remove them.</p>
         </section>
       )}
-      {internal.length > 0 && (
-        <section>
-          <h3>In the camera’s own memory: {count(internal.length, 'shot')}</h3>
-          <p className="quiet">These can only be removed on the camera. Play them back and press the Fn/Delete button.</p>
-          <ul className="thumbs">
-            {internal.map((s) => (
-              <li key={s.n}>
-                <img src={picture(`small/${desk.session}/${s.n}`)} alt="" />
-                {number(s)}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {internal.length > 0 && <InMemory shots={internal} desk={desk} onImport={onImport} />}
     </Sheet>
+  );
+}
+
+/** Photos in the camera's own memory never come near a reader. One by one is
+ *  slow, so this gets everything else out of there and has it cleared. */
+function InMemory({ shots, desk, onImport }: { shots: Shot[]; desk: Desk; onImport: (shots: Shot[]) => void }) {
+  const others = desk.shots.filter((s) => !s.gone && s.internal && s.mark !== 'remove');
+  const copies = useCopies(desk, others);
+  const missing = copies && others.filter((s) => s.files.some((f) => !copies.get(s.n)?.includes(f.kind)));
+  const partly = missing?.some((s) => copies!.get(s.n)?.length);
+  return (
+    <section>
+      <h3>In the camera’s own memory: {count(shots.length, 'shot')}</h3>
+      <p className="quiet">Only the camera can remove these. Clearing its memory in one go is quickest.</p>
+      <ol className="steps">
+        <li>
+          {others.length === 0 && 'Nothing else is in there, so nothing else will be lost.'}
+          {others.length > 0 && !missing && `Looking for copies of the other ${count(others.length, 'shot')} in there.`}
+          {missing?.length === 0 && others.length > 0 && (
+            <span className="lock">
+              {others.length === 1 ? 'The other shot in there is' : `The other ${others.length} shots in there are`} on this
+              computer. This was checked just now.
+            </span>
+          )}
+          {!!missing?.length && (
+            <>
+              Import what else is in there: {count(missing.length, 'shot is', 'shots are')} not {partly && 'completely '}on
+              this computer.{' '}
+              <button type="button" className="button" onClick={() => onImport(missing)}>Import {missing.length === 1 ? 'it' : 'them'}…</button>
+            </>
+          )}
+        </li>
+        <li>
+          On the camera press MENU and go to E1. Choose Format, then Internal Memory. This removes everything in it,
+          protected photos too.
+        </li>
+      </ol>
+      <p className="quiet">
+        Or remove just these: in playback press − to see many at once, press Fn/Delete, pick them and choose Execute.
+      </p>
+      <ul className="thumbs">
+        {shots.map((s) => (
+          <li key={s.n}>
+            <img src={picture(`small/${desk.session}/${s.n}`)} alt="" />
+            {number(s)}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -88,8 +151,8 @@ function Remove({ shots, desk, onClose }: { shots: Shot[]; desk: Desk; onClose: 
   const importing = useStore((s) => s.importing !== null);
   const kinds: FileKind[] = only === 'raw' ? ['raw'] : ['jpeg', 'raw', 'movie'];
   const chosen = only === 'raw' ? pairs : shots;
-  const files = chosen.flatMap((s) => s.files.filter((f) => kinds.includes(f.kind)));
-  const bytes = files.reduce((sum, f) => sum + f.size, 0);
+  const bytes = chosen.flatMap((s) => s.files).filter((f) => kinds.includes(f.kind)).reduce((sum, f) => sum + f.size, 0);
+  const copies = useCopies(desk, shots);
   const forever = source.removal === 'forever';
   const what = only === 'raw' ? count(chosen.length, 'RAW file') : count(chosen.length, 'shot');
 
@@ -135,7 +198,7 @@ function Remove({ shots, desk, onClose }: { shots: Shot[]; desk: Desk; onClose: 
             <progress value={removing.done} max={removing.of} aria-label="Removing" />
           )}
           <button type="button" className="button plain" disabled={busy} onClick={onClose}>Cancel</button>
-          <button type="button" className="button danger" disabled={busy || importing || chosen.length === 0} onClick={() => void go()}>
+          <button type="button" className="button danger" disabled={busy || importing || !copies || chosen.length === 0} onClick={() => void go()}>
             {busy ? 'Removing' : `Remove ${what}, ${size(bytes)}`}
           </button>
         </>
@@ -159,27 +222,27 @@ function Remove({ shots, desk, onClose }: { shots: Shot[]; desk: Desk; onClose: 
         </div>
       )}
       {importing && <p className="warn">An import is still running. They can be removed when it is done.</p>}
-      {forever && <Unsaved files={files} shots={chosen} />}
+      {forever && copies && <Unsaved shots={chosen} kinds={kinds} copies={copies} />}
     </Sheet>
   );
 }
 
 /** Says what would be gone for good. A shot whose JPEG alone was imported
  *  still has a raw file that is nowhere else. */
-function Unsaved({ files, shots }: { files: Shot['files']; shots: Shot[] }) {
-  const missing = files.filter((f) => !f.imported);
+function Unsaved({ shots, kinds, copies }: { shots: Shot[]; kinds: FileKind[]; copies: Map<number, FileKind[]> }) {
+  const lacks = (s: Shot, kind?: FileKind): boolean =>
+    s.files.some((f) => kinds.includes(f.kind) && (!kind || f.kind === kind) && !copies.get(s.n)?.includes(f.kind));
+  const missing = shots.filter((s) => lacks(s));
   if (missing.length === 0) return null;
-  const onlyRaw = missing.every((f) => f.kind === 'raw') && shots.some((s) => s.files.some((f) => f.imported));
-  const number = onlyRaw ? missing.length : shots.filter((s) => s.files.some((f) => missing.includes(f))).length;
-  const all = onlyRaw ? files.filter((f) => f.kind === 'raw').length : shots.length;
-  const what = onlyRaw ? 'RAW files' : 'shots';
-  return (
-    <p className="warn">
-      {number === all
-        ? all === 1
-          ? `${onlyRaw ? 'Its RAW file' : 'It'} has not been imported to this computer.`
-          : `None of the ${what} has been imported to this computer.`
-        : `${number} of the ${all} ${what} ${number === 1 ? 'has' : 'have'} not been imported to this computer.`}
-    </p>
-  );
+  // Everything but raw files is there: then it is only about those.
+  const onlyRaw = !missing.some((s) => lacks(s, 'jpeg') || lacks(s, 'movie') || s.files.length === 1);
+  const all = onlyRaw ? shots.filter((s) => s.files.some((f) => f.kind === 'raw')).length : shots.length;
+  const n = missing.length;
+  const text =
+    n < all
+      ? `${n} of the ${all} ${onlyRaw ? 'RAW files' : 'shots'} ${n === 1 ? 'is' : 'are'} not on this computer.`
+      : all === 1
+        ? `${onlyRaw ? 'Its RAW file' : 'It'} is not on this computer.`
+        : `None of the ${onlyRaw ? 'RAW files' : 'shots'} is on this computer.`;
+  return <p className="warn">{text}</p>;
 }

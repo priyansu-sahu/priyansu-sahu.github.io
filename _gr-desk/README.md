@@ -21,8 +21,9 @@ The GR IV does not let a computer delete its files over USB, and its USB port ha
 no command for recipes. GR Desk works around both:
 
 - What you mark over the cable is remembered. Put the card in a reader and the
-  marked photos can be removed in one step. Photos in the camera's own memory
-  can only be removed on the camera.
+  marked photos can be removed in one step. Only the camera can remove photos
+  from its own memory, so there GR Desk makes sure everything else is on your
+  computer and tells you how to clear it in one go.
 - "Set on the camera" shows a recipe one setting at a time to copy by hand, which
   takes about a minute. "Send by Bluetooth" writes it to C1, C2 or C3.
 
