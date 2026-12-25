@@ -255,4 +255,8 @@ impl Source for DemoCamera {
     fn read(&self, file: &File, offset: u64, length: u64) -> io::Result<Vec<u8>> {
         self.part(file).read(file, offset, length)
     }
+
+    fn unseen(&self) -> Option<usize> {
+        Some(0)
+    }
 }

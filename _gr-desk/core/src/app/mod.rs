@@ -422,7 +422,7 @@ impl App {
         if let Some(old) = self.session.lock().unwrap().replace(session) {
             old.close();
         }
-        Ok(json!({ "session": number, "source": source.info(), "shots": list }))
+        Ok(json!({ "session": number, "source": source.info(), "shots": list, "unseen": source.unseen() }))
     }
 
     /// Tells what every shot was taken with, as it is read. The interface asks

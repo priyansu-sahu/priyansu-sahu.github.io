@@ -22,6 +22,9 @@ export interface Desk {
   session: number;
   source: Source;
   shots: Shot[];
+  /** Files in the camera's own memory that are not among the shots, or `null`
+   *  where the camera could not be asked. */
+  unseen: number | null;
   metas: (Meta | undefined)[];
   /** Every shot's metadata has arrived. */
   read: boolean;
@@ -220,10 +223,10 @@ function sayImported(e: ImportEvent): void {
 
 export async function openSource(id: string): Promise<void> {
   set({ opening: { id, percent: 0 } });
-  const opened = await attempt(() => call<{ session: number; source: Source; shots: Shot[] }>('open', { id }));
+  const opened = await attempt(() => call<Pick<Desk, 'session' | 'source' | 'shots' | 'unseen'>>('open', { id }));
   set({ opening: null });
   if (!opened) return;
-  const { session, source, shots } = opened;
+  const { session, source, shots, unseen } = opened;
   const pending = shots.filter((s) => s.mark === 'remove');
   const waiting = source.removal !== 'never' && pending.length > 0;
   set({
@@ -232,6 +235,7 @@ export async function openSource(id: string): Promise<void> {
       session,
       source,
       shots,
+      unseen,
       metas: new Array<undefined>(shots.length).fill(undefined),
       read: false,
       filter: waiting ? { ...noFilter, mark: 'remove' } : noFilter,

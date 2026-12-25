@@ -123,6 +123,7 @@ struct Camera {
     /// The file being read. A stream can only go forward, so a copy made in
     /// pieces has to continue where the last piece ended.
     reading: Mutex<Option<Reading>>,
+    unseen: Mutex<Option<usize>>,
 }
 
 struct Reading {
@@ -148,7 +149,13 @@ impl Camera {
                 info.battery =
                     v.GetUnsignedIntegerValue(&WPD_DEVICE_POWER_LEVEL).ok().and_then(|n| n.try_into().ok());
             }
-            Ok(Camera { info, device: Shared(device), content: Shared(content), reading: Mutex::new(None) })
+            Ok(Camera {
+                info,
+                device: Shared(device),
+                content: Shared(content),
+                reading: Mutex::new(None),
+                unseen: Mutex::new(None),
+            })
         }
     }
 
@@ -172,6 +179,7 @@ impl Camera {
     /// each.
     unsafe fn walk(&self, progress: &dyn Fn(u8)) -> Result<Vec<File>> {
         let mut out = Vec::new();
+        let mut unseen = 0;
         let mut level = vec![("DEVICE".to_string(), String::new(), Memory::Card)];
         for depth in 0..5 {
             let mut found = Vec::new();
@@ -210,9 +218,13 @@ impl Camera {
                         _ => memory,
                     };
                     next.push((child, name, memory));
-                } else if file_kind(&name).is_some() {
+                } else {
                     // Without its size a file cannot be read or told apart.
-                    let Ok(size) = about.GetUnsignedLargeIntegerValue(&WPD_OBJECT_SIZE) else { continue };
+                    let size = about.GetUnsignedLargeIntegerValue(&WPD_OBJECT_SIZE);
+                    let (Some(_), Ok(size)) = (file_kind(&name), size) else {
+                        unseen += usize::from(memory == Memory::Internal);
+                        continue;
+                    };
                     let taken = date(&about, &WPD_OBJECT_DATE_CREATED)
                         .or_else(|| date(&about, &WPD_OBJECT_DATE_MODIFIED));
                     out.push(File { memory, folder: folder.clone(), name, size, taken, handle: child });
@@ -220,6 +232,7 @@ impl Camera {
             }
             level = next;
         }
+        *self.unseen.lock().unwrap() = Some(unseen);
         Ok(out)
     }
 
@@ -314,6 +327,10 @@ impl Source for Camera {
             }
             Ok(out)
         }
+    }
+
+    fn unseen(&self) -> Option<usize> {
+        *self.unseen.lock().unwrap()
     }
 
     fn thumbnail(&self, file: &File) -> io::Result<Option<Vec<u8>>> {

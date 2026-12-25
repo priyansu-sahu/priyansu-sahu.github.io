@@ -71,6 +71,11 @@ jobs:
           kill %1
           key() { osascript -e "tell application \"System Events\" to $1" || true; sleep 1; }
           open "$app" && sleep 10
+          screencapture -x shots/mac-0-asked.png
+          # macOS asks whether the app may look at a card. This says yes.
+          key 'tell process "UserNotificationCenter" to click button "Allow" of window 1'
+          osascript -e 'tell application "GR Desk" to activate' || true
+          sleep 3
           screencapture -x shots/mac-1-connect.png
           key 'key code 36' && sleep 6
           screencapture -x shots/mac-2-card.png

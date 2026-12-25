@@ -114,6 +114,13 @@ function InMemory({ shots, desk, onImport }: { shots: Shot[]; desk: Desk; onImpo
             </>
           )}
         </li>
+        {desk.unseen !== 0 && (
+          <li className="warn">
+            {desk.unseen === null
+              ? 'Look through that memory on the camera. It did not say whether everything in there is shown here.'
+              : `Look through that memory on the camera. It holds ${count(desk.unseen, 'file')} that GR Desk cannot show or copy.`}
+          </li>
+        )}
         <li>
           On the camera press MENU and go to E1. Choose Format, then Internal Memory. This removes everything in it,
           protected photos too.

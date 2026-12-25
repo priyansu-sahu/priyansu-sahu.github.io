@@ -38,7 +38,8 @@ What GR Desk does:
   reader, and only the camera can remove them. The quickest way is to clear that
   memory in one go: MENU, E1, Format, Internal Memory. [7] GR Desk first looks
   for a copy of everything else in there on this computer, and offers to import
-  what has none. To remove just a few, it shows which ones you marked: in
+  what has none. It also asks the camera whether there is anything in that
+  memory it was not shown, and says so. To remove just a few, it shows which ones you marked: in
   playback press − to see many at once, press Fn/Delete, pick them and choose
   Execute.
 - A photo protected on the camera is never removed.

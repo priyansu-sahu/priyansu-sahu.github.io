@@ -101,6 +101,12 @@ pub trait Source: Send + Sync {
         Ok(None)
     }
 
+    /// Files in the camera's own memory that `list` left out, where the camera
+    /// can be asked. Whoever clears that memory loses them.
+    fn unseen(&self) -> Option<usize> {
+        None
+    }
+
     fn remove(&self, _file: &File) -> io::Result<()> {
         Err(io::Error::new(io::ErrorKind::Unsupported, "This camera does not let a computer remove files."))
     }
@@ -159,6 +165,16 @@ fn ptp_handles(bytes: &[u8]) -> Option<std::collections::HashSet<u32>> {
     })
 }
 
+/// What kind of thing the camera's answer to GetObjectInfo is about, for one
+/// that lies on `storage`. This answer may have its envelope on too.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+fn ptp_format(bytes: &[u8], storage: u32) -> Option<u16> {
+    [0, 12].into_iter().find_map(|start| {
+        let about = bytes.get(start..start + 6)?;
+        (about[..4] == storage.to_le_bytes()).then(|| u16::from_le_bytes([about[4], about[5]]))
+    })
+}
+
 /// A file inside a source, for the photo reader.
 pub struct Within<'a> {
     pub source: &'a dyn Source,
@@ -202,6 +218,17 @@ mod tests {
         assert_eq!(ptp_handles(&[envelope, plain.clone()].concat()), want);
         assert_eq!(ptp_handles(&plain[..9]), None);
         assert_eq!(ptp_handles(&[]), None);
+    }
+
+    #[test]
+    fn a_folder_is_told_from_a_photo_with_and_without_its_envelope() {
+        let about =
+            |format: u16| [&0x0008_0000u32.to_le_bytes()[..], &format.to_le_bytes(), &[0; 46]].concat();
+        assert_eq!(ptp_format(&about(0x3001), 0x0008_0000), Some(0x3001));
+        let envelope: Vec<u8> = [64u32, 0x1008_0002, 1].iter().flat_map(|n| n.to_le_bytes()).collect();
+        assert_eq!(ptp_format(&[envelope, about(0x3801)].concat(), 0x0008_0000), Some(0x3801));
+        assert_eq!(ptp_format(&about(0x3001), 0x0001_0001), None, "it is on the card");
+        assert_eq!(ptp_format(&[0, 0], 0x0008_0000), None);
     }
 
     #[test]

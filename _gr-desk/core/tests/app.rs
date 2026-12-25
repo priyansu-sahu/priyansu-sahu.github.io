@@ -77,6 +77,7 @@ fn cull_over_the_cable_and_finish_on_the_card() {
 
     // Over the cable.
     let usb = desk.ask("open", json!({ "id": ids[0] }));
+    assert_eq!(usb["unseen"], 0, "the camera says that this is everything");
     let session = &usb["session"];
     let on_card = numbers(&usb["shots"], |s| s["internal"] == false);
     let internal = numbers(&usb["shots"], |s| s["internal"] == true);

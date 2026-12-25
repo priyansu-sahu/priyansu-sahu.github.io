@@ -251,6 +251,7 @@ impl Cameras for MacCameras {
             watched: self.watched.clone(),
             watcher: self.watcher.clone(),
             files: Mutex::new(Vec::new()),
+            unseen: Mutex::new(None),
         }))
     }
 }
@@ -263,6 +264,7 @@ struct Camera {
     watcher: Arc<MainThreadBound<Retained<Watcher>>>,
     /// What each `File`'s handle, a number, stands for.
     files: Mutex<Vec<Arc<MainThreadBound<Retained<ICCameraFile>>>>>,
+    unseen: Mutex<Option<usize>>,
 }
 
 type Answer = Result<Vec<u8>, String>;
@@ -331,31 +333,56 @@ impl Camera {
         }
     }
 
-    /// The photos in the camera's own memory, by the numbers it gives them.
-    /// ImageCaptureCore does not say which memory a photo is in, so the camera
-    /// is asked directly. No answer means nothing worse than a photo described
-    /// as being on the card.
-    fn internal(&self) -> HashSet<u32> {
-        // GetObjectHandles: storage, any format, any folder.
-        let mut command = Vec::new();
-        for n in [24u32, 1 | 0x1007 << 16, 0, INTERNAL_STORAGE, 0, 0] {
-            command.extend(n.to_le_bytes());
-        }
-        let (send, receive) = mpsc::channel::<Answer>();
+    /// Asks the camera something directly, and gives the data it sends back.
+    fn ask(&self, operation: u16, parameters: &[u32]) -> Option<Vec<u8>> {
+        let mut command = (12 + 4 * parameters.len() as u32).to_le_bytes().to_vec();
+        // A command, and no number for it: ImageCaptureCore counts them.
+        command.extend(1u16.to_le_bytes());
+        command.extend(operation.to_le_bytes());
+        command.extend(0u32.to_le_bytes());
+        parameters.iter().for_each(|p| command.extend(p.to_le_bytes()));
+        let (send, receive) = mpsc::channel();
         self.device.get_on_main(|d| {
             let block =
                 RcBlock::new(move |data: NonNull<NSData>, _reply: NonNull<NSData>, _error: *mut NSError| {
                     // SAFETY: valid for the length of the call.
-                    let _ = send.send(Ok(unsafe { data.as_ref() }.to_vec()));
+                    let _ = send.send(unsafe { data.as_ref() }.to_vec());
                 });
             unsafe {
                 d.requestSendPTPCommand_outData_completion(&NSData::with_bytes(&command), None, &block)
             };
         });
-        match receive.recv_timeout(Duration::from_secs(5)) {
-            Ok(Ok(bytes)) => super::ptp_handles(&bytes).unwrap_or_default(),
-            _ => HashSet::new(),
+        receive.recv_timeout(Duration::from_secs(5)).ok()
+    }
+
+    /// Everything in the camera's own memory, by the numbers it gives them.
+    /// ImageCaptureCore does not say which memory a photo is in, so the camera
+    /// is asked directly. No answer means nothing worse than a photo described
+    /// as being on the card.
+    fn internal(&self) -> Option<HashSet<u32>> {
+        const GET_OBJECT_HANDLES: u16 = 0x1007;
+        // Any format, any folder.
+        super::ptp_handles(&self.ask(GET_OBJECT_HANDLES, &[INTERNAL_STORAGE, 0, 0])?)
+    }
+
+    /// How many files among `all` are not among the `listed`. Folders have
+    /// numbers too, and do not count.
+    fn count_unseen(&self, all: &HashSet<u32>, listed: &HashSet<u32>) -> Option<usize> {
+        const GET_OBJECT_INFO: u16 = 0x1008;
+        const FOLDER: u16 = 0x3001;
+        let rest: Vec<u32> = all.difference(listed).copied().collect();
+        // More than there are folders. No need to go through each.
+        if rest.len() > 100 {
+            return Some(rest.len());
         }
+        let mut files = 0;
+        for handle in rest {
+            let about = self.ask(GET_OBJECT_INFO, &[handle])?;
+            if super::ptp_format(&about, INTERNAL_STORAGE)? != FOLDER {
+                files += 1;
+            }
+        }
+        Some(files)
     }
 }
 
@@ -367,44 +394,53 @@ impl Source for Camera {
     fn list(&self, progress: &dyn Fn(u8)) -> io::Result<Vec<File>> {
         self.wait_until_ready(progress)?;
         let internal = self.internal();
-        let (list, files) = self.device.get_on_main(|d| {
+        let in_memory = |handle: u32| internal.as_ref().is_some_and(|all| all.contains(&handle));
+        let (list, files, listed) = self.device.get_on_main(|d| {
             let main = MainThreadMarker::new().expect("on the main thread");
             let mut list = Vec::new();
             let mut files = Vec::new();
+            let mut listed = HashSet::new();
             for item in unsafe { d.mediaFiles() }.iter().flat_map(|items| items.to_vec()) {
                 let Ok(file) = item.downcast::<ICCameraFile>() else { continue };
-                let text = |t: Option<Retained<objc2_foundation::NSString>>| {
-                    t.map(|s| s.to_string()).unwrap_or_default()
-                };
-                let name = text(unsafe { file.name() });
-                if file_kind(&name).is_none() {
-                    continue;
+                // The raw file of a JPEG may only be listed beside it.
+                let beside = unsafe { file.sidecarFiles() }.map(|b| b.to_vec()).unwrap_or_default();
+                let beside = beside.into_iter().filter_map(|b| b.downcast::<ICCameraFile>().ok());
+                for file in std::iter::once(file).chain(beside) {
+                    let handle = unsafe { file.ptpObjectHandle() };
+                    if listed.contains(&handle) {
+                        continue;
+                    }
+                    let text = |t: Option<Retained<objc2_foundation::NSString>>| {
+                        t.map(|s| s.to_string()).unwrap_or_default()
+                    };
+                    let name = text(unsafe { file.name() });
+                    if file_kind(&name).is_none() {
+                        continue;
+                    }
+                    listed.insert(handle);
+                    let folder =
+                        unsafe { file.parentFolder() }.map(|f| text(unsafe { f.name() })).unwrap_or_default();
+                    let date = unsafe { file.exifCreationDate().or_else(|| file.creationDate()) };
+                    list.push(File {
+                        memory: if in_memory(handle) { Memory::Internal } else { Memory::Card },
+                        folder,
+                        name,
+                        size: u64::try_from(unsafe { file.fileSize() }).unwrap_or(0),
+                        // The camera's time was read as this computer's, so it is
+                        // written out as this computer's.
+                        taken: date.and_then(|d| {
+                            let time = DateTime::from_timestamp(d.timeIntervalSince1970() as i64, 0)?;
+                            Some(time.with_timezone(&Local).format("%Y-%m-%dT%H:%M:%S").to_string())
+                        }),
+                        handle: files.len().to_string(),
+                    });
+                    files.push(Arc::new(MainThreadBound::new(file, main)));
                 }
-                let folder =
-                    unsafe { file.parentFolder() }.map(|f| text(unsafe { f.name() })).unwrap_or_default();
-                let date = unsafe { file.exifCreationDate().or_else(|| file.creationDate()) };
-                list.push(File {
-                    memory: if internal.contains(&unsafe { file.ptpObjectHandle() }) {
-                        Memory::Internal
-                    } else {
-                        Memory::Card
-                    },
-                    folder,
-                    name,
-                    size: u64::try_from(unsafe { file.fileSize() }).unwrap_or(0),
-                    // The camera's time was read as this computer's, so it is
-                    // written out as this computer's.
-                    taken: date.and_then(|d| {
-                        let time = DateTime::from_timestamp(d.timeIntervalSince1970() as i64, 0)?;
-                        Some(time.with_timezone(&Local).format("%Y-%m-%dT%H:%M:%S").to_string())
-                    }),
-                    handle: files.len().to_string(),
-                });
-                files.push(Arc::new(MainThreadBound::new(file, main)));
             }
-            (list, files)
+            (list, files, listed)
         });
         *self.files.lock().unwrap() = files;
+        *self.unseen.lock().unwrap() = internal.as_ref().and_then(|all| self.count_unseen(all, &listed));
         Ok(list)
     }
 
@@ -427,6 +463,10 @@ impl Source for Camera {
             out.extend(piece);
         }
         Ok(out)
+    }
+
+    fn unseen(&self) -> Option<usize> {
+        *self.unseen.lock().unwrap()
     }
 
     fn thumbnail(&self, file: &File) -> io::Result<Option<Vec<u8>>> {
