@@ -202,11 +202,12 @@ function hear(event: AppEvent): void {
 }
 
 function sayImported(e: ImportEvent): void {
-  const { new: fresh = 0, already = 0, failed = [] } = e;
+  const { new: fresh = 0, already = 0, failed = [], left = 0 } = e;
   if (failed.length > 0) {
     const first = failed[0]!;
     const more = failed.length > 1 ? ` ${failed.length - 1} more also failed.` : '';
-    tell({ text: `${first.name} was not imported. ${first.why}${more}`, bad: true });
+    const rest = left > 0 ? ` The other ${left} were not tried.` : '';
+    tell({ text: `${first.name} was not imported. ${first.why}${more}${rest}`, bad: true });
     return;
   }
   const files = `${fresh} ${fresh === 1 ? 'file' : 'files'} imported and checked`;

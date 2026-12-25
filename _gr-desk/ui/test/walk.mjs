@@ -307,7 +307,7 @@ await step('a recipe is made on a photo, and kept', async () => {
   await cell('101-0443').scrollIntoViewIfNeeded();
   await cell('101-0443').click();
   await chapter('Recipes');
-  await page.getByText('In Demo card').waitFor();
+  await page.getByText('In your photos').waitFor();
   await page.locator('.proof-frame img').waitFor();
   let now = await redrawn('data:,');
   await button(/^Vivid/).click();

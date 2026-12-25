@@ -34,10 +34,11 @@ export function listen(hear: (event: AppEvent) => void): void {
     return;
   }
   void (async () => {
-    for (;;) {
+    for (let from = ''; ; ) {
       try {
-        const batch = (await (await fetch('/events')).json()) as AppEvent[];
-        batch.forEach(tell);
+        const news = (await (await fetch(`/events${from}`)).json()) as { had: number; events: AppEvent[] };
+        from = `?had=${news.had}`;
+        news.events.forEach(tell);
       } catch {
         await new Promise((r) => setTimeout(r, 1000));
       }

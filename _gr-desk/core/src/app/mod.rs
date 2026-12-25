@@ -186,8 +186,7 @@ impl App {
     /// Everything connected, with how many of its shots wait to be removed.
     fn sources(&self) -> Vec<(Info, usize)> {
         let mut infos = self.cameras.list();
-        let mut cards: Vec<Folder> =
-            volumes::cards().iter().map(|v| Folder::card(&v.root, &v.name)).collect();
+        let mut cards: Vec<Folder> = volumes::cards().iter().map(volumes::Volume::source).collect();
         if let Some(demo) = &*self.demo.lock().unwrap() {
             infos.push(demo.camera().info());
             cards.push(demo.card());
@@ -225,8 +224,8 @@ impl App {
                 return Ok(Arc::new(demo.card()));
             }
         }
-        if let Some(v) = volumes::cards().iter().find(|v| Folder::card(&v.root, &v.name).info().id == id) {
-            return Ok(Arc::new(Folder::card(&v.root, &v.name)));
+        if let Some(card) = volumes::cards().iter().map(volumes::Volume::source).find(|c| c.info().id == id) {
+            return Ok(Arc::new(card));
         }
         self.cameras.open(id).map_err(say)
     }
@@ -581,9 +580,13 @@ impl App {
             let (mut done, mut moved, mut new, mut already) = (0usize, 0u64, 0u32, 0u32);
             let mut failed: Vec<Value> = Vec::new();
             let mut last = Instant::now();
-            'shots: for (n, files) in &work {
+            // What goes wrong again and again is not about the photo: the cable
+            // is out, or the disk is gone.
+            let mut in_a_row = 0;
+            for (n, files) in &work {
                 let mut to = String::new();
                 let mut kinds = Vec::new();
+                let mut ended = false;
                 for (kind, file) in files {
                     let before = moved;
                     let folder = order.folder(file.taken.as_deref());
@@ -591,9 +594,9 @@ impl App {
                         moved += bytes;
                         if last.elapsed() > Duration::from_millis(80) {
                             last = Instant::now();
-                            tell(
-                                json!({ "state": "running", "done": done, "moved": moved, "name": file.name }),
-                            );
+                            tell(json!({
+                                "state": "running", "done": done, "moved": moved, "name": file.name,
+                            }));
                         }
                     });
                     match result {
@@ -610,39 +613,48 @@ impl App {
                             };
                             to = path.to_string_lossy().into_owned();
                             kinds.push(*kind);
+                            in_a_row = 0;
                         }
-                        Ok(None) => break 'shots,
+                        Ok(None) => {
+                            ended = true;
+                            break;
+                        }
                         Err(e) => {
-                            let gone = e.kind() == io::ErrorKind::StorageFull;
+                            in_a_row += 1;
+                            ended = in_a_row == 3 || e.kind() == io::ErrorKind::StorageFull;
                             failed.push(json!({ "name": file.name, "why": say(e) }));
-                            if gone {
-                                break 'shots;
-                            }
                         }
                     }
                     done += 1;
                     moved = before + file.size;
+                    if ended {
+                        break;
+                    }
                 }
-                if kinds.is_empty() {
-                    continue;
+                if !kinds.is_empty() {
+                    let mut shots = session.shots.write().unwrap();
+                    let shot = &mut shots[*n as usize];
+                    if let Some(earlier) = &shot.imported {
+                        kinds.extend(&earlier.kinds);
+                    }
+                    kinds.sort();
+                    kinds.dedup();
+                    shot.imported = Some(Import { at: now(), to, kinds });
+                    let _ = app.imports.lock().unwrap().set([(shot.key(), shot.imported.clone())]);
+                    tell(
+                        json!({ "state": "shot", "shot": shot_json(*n, shot), "done": done, "moved": moved }),
+                    );
                 }
-                let mut shots = session.shots.write().unwrap();
-                let shot = &mut shots[*n as usize];
-                if let Some(earlier) = &shot.imported {
-                    kinds.extend(&earlier.kinds);
+                if ended {
+                    break;
                 }
-                kinds.sort();
-                kinds.dedup();
-                shot.imported = Some(Import { at: now(), to, kinds });
-                let _ = app.imports.lock().unwrap().set([(shot.key(), shot.imported.clone())]);
-                tell(json!({ "state": "shot", "shot": shot_json(*n, shot), "done": done, "moved": moved }));
             }
             *app.importing.lock().unwrap() = None;
             let stopped = stop.load(Ordering::Relaxed);
             tell(json!({
                 "state": if stopped { "stopped" } else { "done" },
                 "done": done, "moved": moved, "new": new, "already": already, "failed": failed,
-                "to": order.to,
+                "left": total_files - done, "to": order.to,
             }));
         });
         Ok(json!({ "files": total_files, "bytes": total }))

@@ -64,10 +64,13 @@ fn a_mounted_card_is_found_read_emptied_and_ejected() {
     // Two go, the second is protected the way the camera does it.
     let (gone, kept) = (&shots[1], &shots[2]);
     let lock = |on: bool| {
-        let mut p = std::fs::metadata(path(kept, "JPG")).unwrap().permissions();
-        #[allow(clippy::permissions_set_readonly_false)]
-        p.set_readonly(on);
-        std::fs::set_permissions(path(kept, "JPG"), p).unwrap();
+        #[cfg(not(target_os = "macos"))]
+        {
+            let mut p = std::fs::metadata(path(kept, "JPG")).unwrap().permissions();
+            #[allow(clippy::permissions_set_readonly_false)]
+            p.set_readonly(on);
+            std::fs::set_permissions(path(kept, "JPG"), p).unwrap();
+        }
         #[cfg(target_os = "macos")]
         assert!(std::process::Command::new("chflags")
             .arg(if on { "uchg" } else { "nouchg" })

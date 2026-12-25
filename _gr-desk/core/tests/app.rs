@@ -196,6 +196,22 @@ fn a_shot_counts_as_imported_file_by_file() {
 }
 
 #[test]
+fn an_import_gives_up_when_the_card_is_gone() {
+    let desk = Desk::new();
+    let sources = desk.ask("demo.start", json!({}));
+    let card = desk.ask("open", json!({ "id": sources[1]["id"] }));
+    std::fs::remove_dir_all(desk.dir.path().join("app/demo/card/DCIM/101RICOH")).unwrap();
+    let all = numbers(&card["shots"], |_| true);
+    let order = json!({ "to": desk.dir.path().join("Pictures"), "layout": "flat", "kinds": ["jpeg", "raw"] });
+    let told = desk.ask("import.start", json!({ "session": card["session"], "shots": all, "order": order }));
+    let done = desk.hear(|e| e["type"] == "import" && e["state"] == "done");
+    assert_eq!(list(&done["failed"]).len(), 3, "it does not try every last one");
+    let count = |v: &Value| v.as_u64().unwrap();
+    assert!(count(&done["new"]) > 20 && count(&done["left"]) > 10, "{done}");
+    assert_eq!(count(&done["new"]) + 3 + count(&done["left"]), count(&told["files"]));
+}
+
+#[test]
 fn a_raw_file_left_by_its_jpeg_keeps_its_mark_and_its_picture() {
     let desk = Desk::new();
     let sources = desk.ask("demo.start", json!({}));

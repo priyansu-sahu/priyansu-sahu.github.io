@@ -129,6 +129,8 @@ export interface ImportEvent {
   new?: number;
   already?: number;
   failed?: { name: string; why: string }[];
+  /** Files not tried, after several had failed in a row. */
+  left?: number;
   to?: string;
 }
 

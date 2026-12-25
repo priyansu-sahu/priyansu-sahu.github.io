@@ -129,7 +129,7 @@ export function Recipes() {
     return [
       { title: 'Not saved yet', items: free },
       { title: 'My recipes', items: kept },
-      { title: desk ? `In ${desk.source.name}` : '', items: found },
+      { title: 'In your photos', items: found },
       { title: 'The camera’s own', items: factory },
     ].filter((g) => g.items.length > 0);
   }, [recipes, desk?.metas, desk?.shots, schema, start, open]);

@@ -45,6 +45,12 @@ impl Folder {
         folder
     }
 
+    /// What is removed goes to the trash, and not for good.
+    pub fn with_trash(mut self) -> Folder {
+        self.info.removal = Removal::Trash;
+        self
+    }
+
     pub fn demo(mut self) -> Folder {
         self.info.demo = true;
         self

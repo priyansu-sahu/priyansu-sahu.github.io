@@ -12,8 +12,9 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 use tiny_http::{Header, Method, Request, Response, Server};
 
-/// Events not yet collected. The browser asks for them again and again, each
-/// request waiting until there is something to hand over.
+/// Everything that has happened. The browser asks for what is new again and
+/// again, saying how much it has had, and each request waits until there is
+/// more. A page that was closed while waiting takes nothing from the next one.
 #[derive(Default)]
 struct Mail {
     events: Mutex<Vec<Value>>,
@@ -63,13 +64,16 @@ fn answer(mut request: Request, app: &Arc<App>, mail: &Mail) {
             Err(why) => json!({ "error": why }),
         };
         request.respond(Response::from_string(reply.to_string()).with_header(kind("application/json")))
-    } else if url == "/events" && *request.method() == Method::Get {
-        let waiting = mail.events.lock().unwrap();
-        let (mut events, _) =
-            mail.arrived.wait_timeout_while(waiting, Duration::from_secs(20), |e| e.is_empty()).unwrap();
-        let batch = json!(std::mem::take(&mut *events)).to_string();
+    } else if let Some(had) = url.strip_prefix("/events").filter(|_| *request.method() == Method::Get) {
+        let events = mail.events.lock().unwrap();
+        // A new page starts from now.
+        let had = had.strip_prefix("?had=").and_then(|n| n.parse().ok()).unwrap_or(events.len());
+        let wait = if url == "/events" { 0 } else { 20 };
+        let (events, _) =
+            mail.arrived.wait_timeout_while(events, Duration::from_secs(wait), |e| e.len() <= had).unwrap();
+        let new = json!({ "had": events.len(), "events": events.get(had..).unwrap_or_default() }).to_string();
         drop(events);
-        request.respond(Response::from_string(batch).with_header(kind("application/json")))
+        request.respond(Response::from_string(new).with_header(kind("application/json")))
     } else if let Some(picture) = url.strip_prefix("/picture/").and_then(|p| app.picture(p)) {
         request.respond(Response::from_data(picture.bytes.to_vec()).with_header(kind(picture.mime)))
     } else if let Some((mime, bytes)) = built(&url) {

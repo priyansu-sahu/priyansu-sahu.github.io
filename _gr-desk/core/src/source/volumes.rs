@@ -1,12 +1,25 @@
 //! Cards that are mounted right now.
 
+use super::folder::Folder;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
 pub struct Volume {
-    pub root: PathBuf,
-    pub name: String,
+    root: PathBuf,
+    name: String,
+    comes_out: bool,
+}
+
+impl Volume {
+    pub fn source(&self) -> Folder {
+        let card = Folder::card(&self.root, &self.name);
+        if self.comes_out {
+            card
+        } else {
+            card.with_trash()
+        }
+    }
 }
 
 /// Every mounted volume with a camera's folder on it.
@@ -14,7 +27,7 @@ pub fn cards() -> Vec<Volume> {
     candidates()
         .into_iter()
         .filter(|root| root.join("DCIM").is_dir())
-        .map(|root| Volume { name: label(&root), root })
+        .map(|root| Volume { name: label(&root), comes_out: comes_out(&root), root })
         .collect()
 }
 
@@ -73,6 +86,27 @@ fn candidates() -> Vec<PathBuf> {
     let user = std::env::var("USER").unwrap_or_default();
     [children(&Path::new("/media").join(&user)), children(&Path::new("/run/media").join(&user)), extra()]
         .concat()
+}
+
+/// Whether the disk comes out of its reader, as a card does. A backup drive
+/// with a copy of a card on it does not, and what is removed there goes to its
+/// trash.
+#[cfg(target_os = "macos")]
+fn comes_out(root: &Path) -> bool {
+    use objc2_foundation::{NSNumber, NSString, NSURLVolumeIsRemovableKey, NSURL};
+    objc2::rc::autoreleasepool(|_| {
+        let url = NSURL::fileURLWithPath(&NSString::from_str(&root.to_string_lossy()));
+        let mut value = None;
+        // SAFETY: the key is one of the system's own.
+        let asked = unsafe { url.getResourceValue_forKey_error(&mut value, NSURLVolumeIsRemovableKey) };
+        asked.is_ok() && value.and_then(|v| v.downcast::<NSNumber>().ok()).is_some_and(|yes| yes.as_bool())
+    })
+}
+
+/// On Windows only such drives are looked at in the first place.
+#[cfg(not(target_os = "macos"))]
+fn comes_out(_: &Path) -> bool {
+    true
 }
 
 #[cfg(windows)]
