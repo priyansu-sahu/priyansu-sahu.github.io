@@ -1,14 +1,14 @@
 #!/usr/bin/env node
-// Link previews: one photo, whole, on the page's own background. 1200x630 is
-// the shape every app shows, so nothing is cropped on the way. Run via `npm run og`
-// after changing a name below; "home" is also the preview for every page
-// without one of its own.
+// Link previews with a photo: one photo, whole, on the page's own background.
+// 1200x630 is the shape every app shows, so nothing is cropped on the way. Run
+// via `npm run og` after changing a name below. The home page, and every page
+// without a photo of its own, shows assets/og-mark.png instead: the p of the
+// favicon on the same background. That file is kept by hand, like the icons.
 
 const path = require('path');
 const sharp = require('sharp');
 
 const PREVIEWS = {
-  home: 'R0001320',           // the first photo on the home page
   gallery: 'R0003093',        // the first photo in the gallery
   'solo-travels': 'R0003119',
 };

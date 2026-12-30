@@ -50,7 +50,7 @@ The tool only writes files locally; it never commits or pushes. When the preview
 ## Notes
 
 - **Home page featuring is manual**: that layout is hand-tuned, so new photos go to the gallery only.
-- **Link previews** show one whole photo. If you change the first photo on the home page, change its name in `scripts/generate-og.js` too and run `npm run og`.
+- **Link previews**: the home page, and every page without a photo of its own, shows the p of the favicon on the site's cream (`assets/og-mark.png`, a file kept by hand like the icons). The gallery and "solo travels" show one whole photo each; to change one, change its name in `scripts/generate-og.js` and run `npm run og`.
 - A **new city** won't get a gallery filter automatically; add a button for it in `gallery/index.html` if you want it filterable.
 - Needs `npm install` once (for `sharp`).
 - Env: `ADMIN_PORT` to change the port; `ADMIN_NO_OPEN=1` to skip auto-opening the browser.
